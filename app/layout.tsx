@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed } from "next/font/google";
+import { Work_Sans } from "next/font/google";
 import "./globals.css";
 
 // Served from our own site and preloaded, so the service worker saves it for offline.
-const barlow = Barlow_Condensed({ subsets: ["latin"], weight: "700", variable: "--font-barlow" });
+const work = Work_Sans({ subsets: ["latin"], variable: "--font-work" });
 
 export const metadata: Metadata = {
   title: "Workout",
@@ -16,12 +16,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0c0e",
+  themeColor: "#17171c",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${barlow.variable} antialiased`}>
+    <html lang="en" className={`${work.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );

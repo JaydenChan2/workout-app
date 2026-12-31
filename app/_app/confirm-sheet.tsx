@@ -144,7 +144,7 @@ export function ConfirmSheet({
           type="button"
           disabled={!complete || saving}
           onClick={() => void save()}
-          className="btn min-h-18 bg-accent text-xl text-on-accent"
+          className="btn min-h-18 text-xl primary"
         >
           {complete ? `Save ${count} ${count === 1 ? "set" : "sets"}` : "Fill in what's missing"}
         </button>

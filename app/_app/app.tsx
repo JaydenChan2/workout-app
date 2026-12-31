@@ -116,7 +116,7 @@ const TABS = [
 
 function Tabs({ route }: { route: Route }) {
   return (
-    <nav className="bg-surface pb-[env(safe-area-inset-bottom)]">
+    <nav className="rounded-t-[1.75rem] bg-surface pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid h-(--tabs-h) max-w-lg grid-cols-5">
         {TABS.map(({ to, label, icon, also }) => (
           <a
@@ -128,7 +128,7 @@ function Tabs({ route }: { route: Route }) {
             onClick={() => {
               if (route === to) window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="flex touch-manipulation flex-col items-center justify-center gap-1 text-[0.8125rem] font-semibold text-muted aria-[current]:text-accent"
+            className="tab relative flex touch-manipulation flex-col items-center justify-center gap-1 text-[0.8125rem] font-medium text-muted aria-[current]:text-text"
           >
             <Icon name={icon} className="size-7" />
             {label}

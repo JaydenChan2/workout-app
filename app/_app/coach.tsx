@@ -124,7 +124,7 @@ function ReviewButton({ week, facts }: { week: string; facts: WeekFacts | null }
         type="button"
         disabled={loading}
         onClick={() => void review()}
-        className="btn mt-4 bg-accent text-on-accent"
+        className="btn mt-4 primary"
       >
         {loading ? "Reading your week…" : error ? "Try again" : "Review this week"}
       </button>

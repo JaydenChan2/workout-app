@@ -241,7 +241,7 @@ function Bodyweight({ logs }: { logs: BodyweightLog[] }) {
           }}
           className="min-h-14 min-w-0 flex-1 rounded-xl border border-line bg-bg px-4 text-lg placeholder:text-muted"
         />
-        <button type="submit" className="min-h-14 rounded-xl bg-accent px-6 text-lg font-bold text-on-accent">
+        <button type="submit" className="min-h-14 rounded-xl primary px-6 text-lg font-bold">
           Save
         </button>
       </form>

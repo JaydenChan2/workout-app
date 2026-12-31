@@ -155,14 +155,14 @@ export function SessionGate({ children, fallback }: { children: ReactNode; fallb
             : `Something went wrong: ${account.runner.message}`}
       </p>
       {status === "signed_out" ? (
-        <a href="/login" className="btn mt-8 bg-accent text-on-accent">
+        <a href="/login" className="btn mt-8 primary">
           Log in
         </a>
       ) : (
         <button
           type="button"
           onClick={() => void account.runner.run()}
-          className="btn mt-8 bg-accent text-on-accent"
+          className="btn mt-8 primary"
         >
           Try again
         </button>

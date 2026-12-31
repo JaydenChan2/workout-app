@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { discardEmptyWorkout, finishWorkout } from "@/lib/db/actions";
+import { targetsOf } from "@/lib/muscles";
 import { isDone } from "@/lib/workout/plan";
 import { go } from "./hooks";
+import { BodyMap } from "./body-map";
+import { MuscleKey } from "./muscle-sheet";
 import { PainAdvice } from "./pain-advice";
 import { useSession } from "./session";
-import { BackLink, Scale } from "./ui";
+import { BackLink, Icon, Scale } from "./ui";
 import { setsFor, useActiveWorkout } from "./workout";
 
 export function FinishScreen() {
-  const { db, runner } = useSession();
+  const { db, runner, catalog } = useSession();
   const active = useActiveWorkout();
   const [effort, setEffort] = useState<number | null>(null);
   const [painNote, setPainNote] = useState("");
@@ -23,6 +26,17 @@ export function FinishScreen() {
   const unfinished = (workout.plan ?? []).filter(
     (item) => !isDone(item, setsFor(sets, item.exercise_id).length),
   ).length;
+  const trained = catalog.exercises.filter((e) => sets.some((set) => set.exercise_id === e.id));
+  const worked = targetsOf(trained);
+  const last = Math.max(...sets.map((set) => Date.parse(set.logged_at)));
+  const minutes = Math.round((last - Date.parse(workout.started_at)) / 60_000);
+  const summary = [
+    // Left open overnight, the gap would say nothing about the workout.
+    ["Time", minutes > 240 ? "Not known" : `${Math.max(1, minutes)} min`],
+    ["Sets", sets.length],
+    ["Exercises", trained.length],
+    ["Total reps", sets.reduce((sum, set) => sum + set.reps, 0)],
+  ] as const;
   // Leaving is handled by the effect above, once the workout is no longer active.
   const leave = async (change: Promise<void>) => {
     await change;
@@ -53,14 +67,32 @@ export function FinishScreen() {
   }
 
   return (
-    <main className="screen">
+    <main className="screen pb-0">
       {back}
-      <h1 className="mt-2 title">Finish workout</h1>
-      <p className="mt-2 text-lg text-muted">
-        {sets.length} {sets.length === 1 ? "set" : "sets"} logged.
-        {unfinished > 0 &&
-          ` ${unfinished} ${unfinished === 1 ? "exercise isn't" : "exercises aren't"} finished.`}
-      </p>
+      <div className="relative -mt-4 flex flex-col items-center pt-10 text-center">
+        <div aria-hidden className="rays absolute top-0 size-44" />
+        <span className="relative flex size-24 items-center justify-center rounded-full bg-accent">
+          <Icon name="check" className="size-14" />
+        </span>
+        <h1 className="relative mt-7 title">{unfinished ? "Finish workout" : "Training complete!"}</h1>
+        {unfinished > 0 && (
+          <p className="mt-1 text-lg text-muted">
+            {unfinished} {unfinished === 1 ? "exercise isn't" : "exercises aren't"} finished.
+          </p>
+        )}
+      </div>
+      <section className="card mt-6" aria-label="Workout summary">
+        <dl className="grid grid-cols-2 gap-4">
+          {summary.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-muted">{label}</dt>
+              <dd className="mt-0.5 text-xl font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <BodyMap targets={worked} className="mt-5 h-52" />
+        <MuscleKey targets={worked} />
+      </section>
       <div className="mt-8">
         <Scale
           label="How hard was that?"
@@ -85,11 +117,11 @@ export function FinishScreen() {
       {painNote.trim() && (
         <PainAdvice className="card mt-4" />
       )}
-      <div className="mt-auto pt-8">
+      <div className="sticky bottom-0 mt-auto bg-bg pt-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <button
           type="button"
           onClick={() => void leave(finishWorkout(db, workout.id, { effort, painNote }))}
-          className="btn min-h-18 bg-accent text-xl text-on-accent"
+          className="btn min-h-18 text-xl primary"
         >
           Save workout
         </button>

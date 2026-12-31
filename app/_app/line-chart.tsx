@@ -1,6 +1,7 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useId } from "react";
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export type ChartPoint = { date: string; value: number; dot?: number };
 
@@ -27,6 +28,7 @@ export function TrendChart({
   format: (value: number) => string;
   dotLabel?: string;
 }) {
+  const fill = useId();
   // Each session gets its own slot, so two on the same date don't overlap.
   const data = points.map((point, slot) => ({ ...point, slot }));
   const latest = points.at(-1);
@@ -40,8 +42,14 @@ export function TrendChart({
       {points.length > 1 ? (
         <div className="mt-2 h-52" role="img" aria-label={`${title} over ${points.length} entries. The numbers are listed below.`}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
-              <CartesianGrid vertical={false} stroke="var(--color-line)" strokeOpacity={0.3} />
+            <ComposedChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+              <defs>
+                <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="var(--color-accent)" stopOpacity={0.5} />
+                  <stop offset="1" stopColor="var(--color-accent)" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid horizontal={false} strokeDasharray="5 6" stroke="var(--color-line)" strokeOpacity={0.45} />
               <XAxis
                 dataKey="slot"
                 tickFormatter={(slot: number) => (data[slot] ? formatDay(data[slot].date) : "")}
@@ -88,8 +96,9 @@ export function TrendChart({
                   isAnimationActive={false}
                 />
               )}
-              <Line
+              <Area
                 dataKey="value"
+                fill={`url(#${fill})`}
                 stroke="var(--color-accent)"
                 strokeWidth={2}
                 dot={
@@ -100,7 +109,7 @@ export function TrendChart({
                 activeDot={{ r: 6, stroke: "var(--color-surface)", strokeWidth: 2 }}
                 isAnimationActive={false}
               />
-            </LineChart>
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
       ) : (

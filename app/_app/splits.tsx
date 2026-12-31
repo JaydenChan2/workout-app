@@ -107,7 +107,7 @@ export function SplitsScreen() {
             <button
               type="button"
               onClick={() => setConfirming(null)}
-              className="btn bg-accent text-on-accent"
+              className="btn primary"
             >
               Stay on {current?.name}
             </button>

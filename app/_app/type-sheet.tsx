@@ -79,7 +79,7 @@ export function TypeSheet({
         <button
           type="submit"
           disabled={!typed.trim() || reading}
-          className="btn mt-4 bg-accent text-on-accent"
+          className="btn mt-4 primary"
         >
           {reading ? "Reading…" : "Check it"}
         </button>

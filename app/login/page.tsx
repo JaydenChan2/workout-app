@@ -71,7 +71,7 @@ export default function LoginPage() {
         <p role="alert" className="min-h-6 text-danger">
           {error}
         </p>
-        <button type="submit" disabled={busy} className="btn bg-accent text-on-accent">
+        <button type="submit" disabled={busy} className="btn primary">
           {busy ? "Logging in…" : "Log in"}
         </button>
       </form>

@@ -14,6 +14,9 @@ const ICONS = {
   back: "M15 5l-7 7 7 7",
   next: "M9 5l7 7-7 7",
   down: "M5 9l7 7 7-7",
+  gear: "M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM10.2 3h3.6l.6 2.5 1.7 1 2.5-.8 1.8 3.1-1.9 1.8v2l1.9 1.8-1.8 3.1-2.5-.8-1.7 1-.6 2.5h-3.6l-.6-2.5-1.7-1-2.5.8-1.8-3.1 1.9-1.8v-2L3.6 8.8l1.8-3.1 2.5.8 1.7-1Z",
+  sets: "M4 7h16M4 12h16M4 17h10",
+  target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   check: "M5 12.5l4.5 4.5L19 7",
 } as const;
 
@@ -54,6 +57,49 @@ export function Pips({ done, total }: { done: number; total: number }) {
         <span key={i} className={`h-2.5 w-5 rounded-sm ${i < done ? "bg-accent" : "bg-raised"}`} />
       ))}
     </span>
+  );
+}
+
+/** Three across: an icon over a short fact. */
+export function Tiles({ items }: { items: { icon: keyof typeof ICONS; text: string }[] }) {
+  return (
+    <ul className="grid grid-cols-3 gap-2.5">
+      {items.map(({ icon, text }) => (
+        <li key={text} className="flex min-h-22 flex-col items-center justify-center gap-2 rounded-2xl bg-surface px-1 text-center font-medium">
+          <Icon name={icon} className="size-6 text-muted" />
+          {text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Two choices side by side, with the open one in white. */
+export function Segments<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col rounded-2xl bg-surface p-1">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+          className="min-h-13 touch-manipulation rounded-xl text-[1.0625rem] font-semibold aria-pressed:bg-text aria-pressed:text-bg"
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -116,7 +162,7 @@ export function Scale({
             type="button"
             aria-pressed={value === option}
             onClick={() => onChange(value === option ? null : option)}
-            className="min-h-13 touch-manipulation quiet rounded-xl text-xl font-bold tabular-nums aria-pressed:bg-accent aria-pressed:text-on-accent"
+            className="min-h-13 touch-manipulation quiet rounded-xl text-xl font-bold tabular-nums aria-pressed:bg-text aria-pressed:text-bg"
           >
             {format(option)}
           </button>

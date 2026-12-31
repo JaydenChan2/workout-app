@@ -81,8 +81,12 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
 
 ## Look and navigation
 
-- Barlow Condensed (`title`, `heading`, `numeral`) is for names and numbers. Sentences use the system font.
-- Orange is for the main action, progress and what's selected. Other buttons use `quiet`.
+- Modelled on the PowerPeak Dribbble design the user picked: charcoal page, near-black cards, Work Sans.
+  Never use its logo, photos or illustrations.
+- The main button is white (`primary`), and so is a selected choice. Other buttons use `quiet`. Orange is
+  for progress, muscles and the bar back to a workout.
+- `lib/muscles.ts` says what each exercise works. Add new exercises there, or they fall back to their
+  muscle group. `body-map.tsx` is our own drawing. Always name the muscles in words beside it.
 - `app.tsx` has the tab bar and the bar that leads back to a workout in progress. Pages with tabs end
   with `pb-(--tabs-space)`, which makes room for both.
 - On the workout screen, keep the next set's row visible above the logging panel.

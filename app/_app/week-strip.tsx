@@ -16,7 +16,7 @@ export function WeekStrip() {
     const [workouts, sets] = await Promise.all([db.workouts.toArray(), db.set_logs.toArray()]);
     return { workouts, trained: new Set(sets.map((set) => set.workout_id)) };
   }, [db]);
-  if (!data) return <div className="my-5 h-28" />;
+  if (!data) return <div className="my-5 h-32" />;
 
   const now = new Date();
   const monday = weekStart(now);
@@ -34,24 +34,22 @@ export function WeekStrip() {
           {Math.min(days, needed)} of {needed} days{days >= needed && ", done"}
         </span>
       </p>
-      <div aria-hidden className="mt-2 grid grid-cols-7 gap-1.5">
+      <div aria-hidden className="mt-3 grid grid-cols-7 text-center text-sm font-medium text-muted">
         {Array.from({ length: 7 }, (_, i) => {
           const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
           const key = localDate(date);
-          const trained = trainedOn.has(key);
+          const isToday = key === today;
           return (
-            <div
-              key={key}
-              className={`flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl text-sm font-semibold ${
-                trained ? "bg-accent text-on-accent" : "bg-surface text-muted"
-              } ${key === today ? "outline-2 -outline-offset-2 outline-text" : ""}`}
-            >
+            <div key={key} className={`flex flex-col items-center gap-1.5 ${isToday ? "text-text" : ""}`}>
+              <span className="tabular-nums">{date.getDate()}</span>
+              <span
+                className={`flex size-10 items-center justify-center rounded-full ${
+                  trainedOn.has(key) ? "bg-text text-bg" : "bg-surface"
+                } ${isToday ? "outline-2 outline-offset-2 outline-accent" : ""}`}
+              >
+                {trainedOn.has(key) && <Icon name="check" className="size-6" />}
+              </span>
               {date.toLocaleDateString(undefined, { weekday: "narrow" })}
-              {trained ? (
-                <Icon name="check" className="size-6" />
-              ) : (
-                <span className="text-base tabular-nums">{date.getDate()}</span>
-              )}
             </div>
           );
         })}

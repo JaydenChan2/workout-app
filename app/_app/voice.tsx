@@ -119,7 +119,7 @@ export function VoiceSheets({
           <button
             type="button"
             onClick={voice.start}
-            className="btn min-h-18 bg-accent text-xl text-on-accent"
+            className="btn min-h-18 text-xl primary"
           >
             Try again
           </button>

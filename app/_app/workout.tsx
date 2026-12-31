@@ -14,9 +14,12 @@ import {
   formatWeight,
   isBodyweight,
 } from "@/lib/workout/format";
+import { targetsOf } from "@/lib/muscles";
 import { isDone } from "@/lib/workout/plan";
 import { formatClock, secondsLeft } from "@/lib/workout/timer";
 import { go, useNow, useWakeLock } from "./hooks";
+import { MuscleThumb } from "./body-map";
+import { MuscleSheet } from "./muscle-sheet";
 import { useSession } from "./session";
 import type { Saved } from "./confirm-sheet";
 import { SwapSheet } from "./swap-sheet";
@@ -65,6 +68,7 @@ function ActiveWorkout({
   const [editing, setEditing] = useState<SetLog | null>(null);
   const [swapping, setSwapping] = useState(false);
   const [listing, setListing] = useState(false);
+  const [showing, setShowing] = useState(false);
   const strip = useRef<HTMLElement>(null);
   /** The text the box opens with. Null while it's closed. */
   const [typing, setTyping] = useState<string | null>(null);
@@ -192,11 +196,23 @@ function ActiveWorkout({
           )}
         </div>
       </div>
-      <h1 className="title mt-2 text-[2.75rem] text-balance">{exercise.name}</h1>
-      <p className="mt-1 text-lg text-muted">
-        {item.sets} {item.sets === 1 ? "set" : "sets"} of {formatReps(item.rep_min, item.rep_max)}{" "}
-        reps, rest {formatClock(item.rest_seconds)}
-      </p>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="title text-[1.75rem] text-balance">{exercise.name}</h1>
+          <p className="mt-1 text-muted">
+            {item.sets} {item.sets === 1 ? "set" : "sets"} of {formatReps(item.rep_min, item.rep_max)}{" "}
+            reps, rest {formatClock(item.rest_seconds)}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label={`Muscles worked by ${exercise.name}`}
+          onClick={() => setShowing(true)}
+          className="shrink-0 touch-manipulation rounded-2xl bg-surface p-1.5"
+        >
+          <MuscleThumb targets={targetsOf([exercise])} className="size-18" />
+        </button>
+      </div>
 
       <SetTable
         exercise={exercise}
@@ -224,7 +240,7 @@ function ActiveWorkout({
             <button
               type="button"
               onClick={() => (nextIndex < 0 ? go("finish") : show(nextIndex))}
-              className="btn min-h-18 bg-accent text-xl text-on-accent"
+              className="btn min-h-18 text-xl primary"
             >
               {nextIndex < 0 ? "Finish workout" : "Next exercise"}
             </button>
@@ -266,6 +282,7 @@ function ActiveWorkout({
         />
       )}
       <VoiceSheets voice={voice} workoutId={workout.id} onType={setTyping} onSaved={showSaved} />
+      {showing && <MuscleSheet exercise={exercise} onClose={() => setShowing(false)} />}
       {listing && (
         <Sheet title={day?.name ?? "Exercises"} onClose={() => setListing(false)}>
           <ul className="flex flex-col gap-2">
@@ -503,7 +520,7 @@ function LogPanel({
           type="button"
           onClick={log}
           disabled={!ready}
-          className="btn min-h-18 bg-accent text-xl text-on-accent"
+          className="btn min-h-18 text-xl primary"
         >
           {weight === null ? "Enter a weight" : `Log set ${setNumber}`}
         </button>
@@ -515,14 +532,14 @@ function LogPanel({
 function RatePanel({ onRate }: { onRate: (rir: number | null) => void }) {
   return (
     <div role="group" aria-label="Effort">
-      <p className="text-center text-xl font-bold">How many more could you have done?</p>
+      <p className="text-center text-lg font-bold tracking-tight">How many more could you have done?</p>
       <div className="mt-3 grid grid-cols-5 gap-2">
         {[0, 1, 2, 3, 4].map((rir) => (
           <button
             key={rir}
             type="button"
             onClick={() => onRate(rir)}
-            className="min-h-20 touch-manipulation rounded-xl bg-accent text-2xl font-bold text-on-accent"
+            className="min-h-20 touch-manipulation rounded-xl text-2xl font-bold primary"
           >
             {rir === 4 ? "4+" : rir}
           </button>
@@ -622,7 +639,7 @@ function EditSheet({
             if (weight === null || reps === null) return;
             void finish(updateSet(db, set.id, { weight_lb: weight, reps, rir }));
           }}
-          className="btn bg-accent text-on-accent"
+          className="btn primary"
         >
           Save
         </button>

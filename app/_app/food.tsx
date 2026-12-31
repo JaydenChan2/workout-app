@@ -101,7 +101,7 @@ export function FoodScreen() {
             key={grams}
             type="button"
             onClick={() => void add(null, grams)}
-            className="min-h-16 touch-manipulation rounded-xl bg-accent text-xl font-bold text-on-accent"
+            className="min-h-16 touch-manipulation rounded-xl text-xl font-bold primary"
           >
             +{grams} g
           </button>
@@ -272,7 +272,7 @@ function TargetSheet({
           void runner.run();
           onClose();
         }}
-        className="btn mt-6 bg-accent text-on-accent"
+        className="btn mt-6 primary"
       >
         Save
       </button>
@@ -323,7 +323,7 @@ function EditSheet({ log, onClose }: { log: ProteinLog; onClose: () => void }) {
           onClick={() => {
             if (grams) void finish(updateProtein(db, log.id, { meal: meal.trim() || null, protein_g: grams }));
           }}
-          className="btn bg-accent text-on-accent"
+          className="btn primary"
         >
           Save
         </button>

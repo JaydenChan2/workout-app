@@ -124,7 +124,7 @@ function NameSheet({ onClose }: { onClose: () => void }) {
           className="min-h-14 w-full rounded-xl border border-line bg-bg px-4 text-lg"
         />
         <p className="mt-2 text-muted">Your crew sees this.</p>
-        <button type="submit" disabled={!name.trim()} className="btn mt-4 bg-accent text-on-accent">
+        <button type="submit" disabled={!name.trim()} className="btn mt-4 primary">
           Save
         </button>
       </form>

@@ -1,0 +1,222 @@
+import { swapInPlan } from "@/lib/workout/plan";
+import type { LocalDb } from "./local";
+import type { Checkin, PlanItem, SetLog, Workout } from "./types";
+
+// Every change is saved on the phone and queued for sync in one transaction.
+
+export async function startWorkout(
+  db: LocalDb,
+  input: {
+    dayId: number;
+    plan: PlanItem[];
+    sleep: number | null;
+    soreness: number | null;
+    today: string;
+  },
+): Promise<void> {
+  await db.transaction("rw", [db.workouts, db.workout_checkins, db.meta, db.outbox], async () => {
+    // Guards against a double tap creating two workouts.
+    if (await db.workouts.filter((workout) => !workout.finished_at).first()) return;
+    const id = crypto.randomUUID();
+    await db.workouts.add({
+      id,
+      split_day_id: input.dayId,
+      started_at: new Date().toISOString(),
+      finished_at: null,
+      plan: input.plan,
+    });
+    await db.queue("workouts", id);
+    if (input.sleep !== null || input.soreness !== null) {
+      await saveCheckin(db, id, { sleep: input.sleep, soreness: input.soreness });
+    }
+    const profile = await db.getMeta("profile");
+    if (profile && !profile.split_started_on) {
+      await db.setMeta("profile", { ...profile, split_started_on: input.today });
+      await db.queue("profiles", "me");
+    }
+  });
+}
+
+async function saveCheckin(db: LocalDb, workoutId: string, patch: Partial<Checkin>) {
+  const existing = await db.workout_checkins.get(workoutId);
+  await db.workout_checkins.put({
+    sleep: null,
+    soreness: null,
+    session_effort: null,
+    pain_note: null,
+    ...existing,
+    ...patch,
+    workout_id: workoutId,
+  });
+  await db.queue("workout_checkins", workoutId);
+}
+
+export async function logSet(
+  db: LocalDb,
+  input: {
+    workoutId: string;
+    exerciseId: number;
+    weight: number;
+    reps: number;
+    restSeconds: number;
+  },
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.transaction("rw", [db.set_logs, db.meta, db.outbox], async () => {
+    const count = await db.set_logs
+      .where({ workout_id: input.workoutId })
+      .filter((set) => set.exercise_id === input.exerciseId)
+      .count();
+    const now = Date.now();
+    await db.set_logs.add({
+      id,
+      workout_id: input.workoutId,
+      exercise_id: input.exerciseId,
+      set_number: count + 1,
+      weight_lb: input.weight,
+      reps: input.reps,
+      rir: null,
+      source: "manual",
+      note: null,
+      logged_at: new Date(now).toISOString(),
+    });
+    await db.queue("set_logs", id);
+    // Starts now, not after the effort rating, so a slow tap doesn't cost rest time.
+    await db.setMeta("rest", { workoutId: input.workoutId, endsAt: now + input.restSeconds * 1000 });
+  });
+  return id;
+}
+
+export async function updateSet(
+  db: LocalDb,
+  id: string,
+  patch: Partial<Pick<SetLog, "weight_lb" | "reps" | "rir">>,
+): Promise<void> {
+  await db.transaction("rw", [db.set_logs, db.outbox], async () => {
+    if (await db.set_logs.update(id, patch)) await db.queue("set_logs", id);
+  });
+}
+
+export async function deleteSet(db: LocalDb, id: string): Promise<void> {
+  await db.transaction("rw", [db.set_logs, db.outbox], async () => {
+    const set = await db.set_logs.get(id);
+    if (!set) return;
+    await db.set_logs.delete(id);
+    await db.queue("set_logs", id, "delete");
+    const later = await db.set_logs
+      .where({ workout_id: set.workout_id })
+      .filter((s) => s.exercise_id === set.exercise_id && s.set_number > set.set_number)
+      .toArray();
+    for (const s of later) {
+      await db.set_logs.update(s.id, { set_number: s.set_number - 1 });
+      await db.queue("set_logs", s.id);
+    }
+  });
+}
+
+export async function swapExercise(
+  db: LocalDb,
+  workoutId: string,
+  exerciseId: number,
+  newExerciseId: number,
+): Promise<void> {
+  await db.transaction("rw", [db.workouts, db.set_logs, db.outbox], async () => {
+    const plan = (await db.workouts.get(workoutId))?.plan;
+    const index = plan?.findIndex((item) => item.exercise_id === exerciseId) ?? -1;
+    if (!plan || index < 0) return;
+    const done = await db.set_logs
+      .where({ workout_id: workoutId })
+      .filter((set) => set.exercise_id === exerciseId)
+      .count();
+    await db.workouts.update(workoutId, { plan: swapInPlan(plan, index, newExerciseId, done) });
+    await db.queue("workouts", workoutId);
+  });
+}
+
+export async function finishWorkout(
+  db: LocalDb,
+  workoutId: string,
+  input: { effort: number | null; painNote: string },
+): Promise<void> {
+  await db.transaction("rw", [db.workouts, db.workout_checkins, db.meta, db.outbox], async () => {
+    await db.workouts.update(workoutId, { finished_at: new Date().toISOString() });
+    await db.queue("workouts", workoutId);
+    const painNote = input.painNote.trim() || null;
+    if (input.effort !== null || painNote) {
+      await saveCheckin(db, workoutId, { session_effort: input.effort, pain_note: painNote });
+    }
+    await db.meta.delete("rest");
+  });
+}
+
+/** Only for a workout started by mistake: does nothing once a set is logged. */
+export async function discardEmptyWorkout(db: LocalDb, workoutId: string): Promise<void> {
+  await db.transaction(
+    "rw",
+    [db.workouts, db.workout_checkins, db.set_logs, db.meta, db.outbox],
+    async () => {
+      if (await db.set_logs.where({ workout_id: workoutId }).count()) return;
+      await db.workouts.delete(workoutId);
+      await db.workout_checkins.delete(workoutId);
+      await db.outbox.delete(`workout_checkins:${workoutId}`);
+      await db.queue("workouts", workoutId, "delete");
+      await db.meta.delete("rest");
+    },
+  );
+}
+
+export async function skipDay(
+  db: LocalDb,
+  splitId: number,
+  dayId: number,
+  afterWorkoutId: string | null,
+): Promise<void> {
+  await db.transaction("rw", db.meta, async () => {
+    const current = await db.getMeta("skipped");
+    const same = current?.splitId === splitId && current.afterWorkoutId === afterWorkoutId;
+    await db.setMeta("skipped", {
+      splitId,
+      afterWorkoutId,
+      dayIds: [...(same ? current.dayIds : []), dayId],
+    });
+  });
+}
+
+export async function chooseSplit(db: LocalDb, splitId: number, today: string): Promise<void> {
+  await db.transaction("rw", [db.meta, db.outbox], async () => {
+    const profile = await db.getMeta("profile");
+    if (!profile) return;
+    await db.setMeta("profile", {
+      ...profile,
+      active_split_id: splitId,
+      split_started_on: today,
+    });
+    await db.queue("profiles", "me");
+  });
+}
+
+/** Each exercise's sets from the most recent other workout that included it. */
+export async function lastSessions(
+  db: LocalDb,
+  current: Workout,
+): Promise<Map<number, SetLog[]>> {
+  const result = new Map<number, SetLog[]>();
+  await Promise.all(
+    (current.plan ?? []).map(async ({ exercise_id }) => {
+      const latest = await db.set_logs
+        .where("[exercise_id+logged_at]")
+        .between([exercise_id, ""], [exercise_id, "\uffff"])
+        .reverse()
+        .filter((set) => set.workout_id !== current.id)
+        .first();
+      const sets = latest
+        ? await db.set_logs
+            .where({ workout_id: latest.workout_id })
+            .filter((set) => set.exercise_id === exercise_id)
+            .sortBy("set_number")
+        : [];
+      result.set(exercise_id, sets);
+    }),
+  );
+  return result;
+}

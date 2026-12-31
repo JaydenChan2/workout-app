@@ -55,3 +55,28 @@ body {
     opacity: 0.55;
   }
 }
+
+@utility card {
+  border-radius: 0.875rem;
+  background: var(--color-surface);
+  padding: 1rem;
+}
+
+/* A sheet that slides over the bottom of the screen, within thumb reach. */
+@utility sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 32rem;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 1.25rem 1.25rem calc(env(safe-area-inset-bottom) + 1.25rem);
+  &::backdrop {
+    background: rgb(0 0 0 / 0.7);
+  }
+}

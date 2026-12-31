@@ -5,8 +5,8 @@
 Phone-first PWA: open it at the gym, see today's workout, log sets in a couple of taps, get told
 what weight to use next.
 
-**Current milestone: 1 (setup and mic test).** Built, waiting on the gym test. Don't start
-Milestone 2 without the user's go-ahead.
+**Current milestone: 2 (manual logging).** Built, waiting on the user's phone test and about 2 weeks
+of gym use. Expect fixes. Don't start Milestone 3 without the user's go-ahead.
 
 ## Commands
 
@@ -17,8 +17,18 @@ Milestone 2 without the user's go-ahead.
 ## Stack
 
 Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tailwind 4, Supabase
-(Postgres and Auth), Zod, `@google/genai`, Vitest, Vercel Hobby. Dexie arrives in Milestone 2 and
-Recharts in Milestone 3.
+(Postgres and Auth), Dexie, Zod, `@google/genai`, Vitest, Vercel Hobby. Recharts arrives in
+Milestone 3.
+
+## How offline works
+
+- `/` is one client app (`app/_app/`). Its screens live in the URL hash, so moving between them never
+  needs the network. `/login` and `/mic-test` are separate pages that need signal.
+- `public/sw.js` caches only the app shell, and swaps in a new version once all its files are saved.
+  An update shows up the second time the app is opened.
+- Every change goes through `lib/db/actions.ts`, which saves to Dexie and queues it in `outbox` in one
+  transaction. `lib/sync/engine.ts` sends workouts, then check-ins, then sets, as upserts.
+- Local databases are per user. Never push one user's rows into another account.
 
 ## Hard rules
 
@@ -36,6 +46,9 @@ Recharts in Milestone 3.
 
 - `supabase/migrations/` is the source of truth. The first one is a copy of `workout_schema.sql`.
   Don't edit it; put changes in a new migration and explain why.
+- The user runs migrations by hand in the Supabase SQL Editor, before the code that needs them is
+  pushed. Pushing `main` deploys the live site.
+- `workouts.plan` is what was planned that day. `ended: true` means swapped away partway through.
 - Weights are lb. Negative means assistance: show -40 as "40 lb assist".
 - `rir` 4 means "4 or more", null means skipped.
 - Always send the user's local date for `logged_on`.

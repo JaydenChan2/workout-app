@@ -1,0 +1,517 @@
+"use client";
+
+import { useLiveQuery } from "dexie-react-hooks";
+import { useEffect, useRef, useState } from "react";
+import { deleteSet, lastSessions, logSet, swapExercise, updateSet } from "@/lib/db/actions";
+import type { Exercise, PlanItem, SetLog, Workout } from "@/lib/db/types";
+import {
+  canBeAssisted,
+  clampReps,
+  clampWeight,
+  formatReps,
+  formatRir,
+  formatWeight,
+  isBodyweight,
+} from "@/lib/workout/format";
+import { isDone, prefill, swapOptions } from "@/lib/workout/plan";
+import { formatClock, secondsLeft } from "@/lib/workout/timer";
+import { go, useNow, useWakeLock } from "./hooks";
+import { useSession } from "./session";
+import { Scale, Sheet, Stepper, SyncBadge } from "./ui";
+
+export function useActiveWorkout() {
+  const { db } = useSession();
+  return useLiveQuery(async () => {
+    const workout = await db.workouts.filter((w) => !w.finished_at).first();
+    if (!workout) return null;
+    const sets = await db.set_logs.where({ workout_id: workout.id }).sortBy("set_number");
+    return { workout, sets, last: await lastSessions(db, workout) };
+  }, [db]);
+}
+
+export const setsFor = (sets: SetLog[], exerciseId: number) =>
+  sets.filter((set) => set.exercise_id === exerciseId);
+
+export function WorkoutScreen() {
+  const active = useActiveWorkout();
+  useEffect(() => {
+    if (active === null) go("");
+  }, [active]);
+  if (!active) return null;
+  return <ActiveWorkout {...active} />;
+}
+
+function ActiveWorkout({
+  workout,
+  sets,
+  last,
+}: {
+  workout: Workout;
+  sets: SetLog[];
+  last: Map<number, SetLog[]>;
+}) {
+  const { catalog, db, runner } = useSession();
+  const plan = workout.plan ?? [];
+  const firstOpen = (items: PlanItem[]) =>
+    items.findIndex((item) => !isDone(item, setsFor(sets, item.exercise_id).length));
+
+  const [index, setIndex] = useState(() => Math.max(0, firstOpen(plan)));
+  const [ratingId, setRatingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<SetLog | null>(null);
+  const [swapping, setSwapping] = useState(false);
+  const [extraAt, setExtraAt] = useState<string | null>(null);
+  useWakeLock();
+
+  const item = plan[Math.min(index, plan.length - 1)];
+  const exercise = catalog.exercises.find((e) => e.id === item?.exercise_id);
+  if (!item || !exercise) return null;
+
+  const today = setsFor(sets, exercise.id);
+  const previous = last.get(exercise.id) ?? [];
+  const day = catalog.split_days.find((d) => d.id === workout.split_day_id);
+  const position = `${exercise.id}-${today.length}`;
+  const done = isDone(item, today.length);
+  const nextIndex = firstOpen(plan);
+  const rating = today.find((set) => set.id === ratingId);
+
+  async function rate(rir: number | null) {
+    if (ratingId && rir !== null) {
+      await updateSet(db, ratingId, { rir });
+      void runner.run();
+    }
+    setRatingId(null);
+  }
+
+  return (
+    <main className="screen pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-0">
+      <header className="flex items-center justify-between gap-3">
+        <a href="#" className="-ml-2 flex min-h-12 items-center px-2 font-semibold text-muted">
+          Today
+        </a>
+        <SyncBadge />
+        <a href="#finish" className="-mr-2 flex min-h-12 items-center px-2 font-semibold">
+          Finish
+        </a>
+      </header>
+
+      <nav aria-label="Exercises" className="-mx-5 mt-1 flex gap-2 overflow-x-auto px-5 py-1">
+        {plan.map((planItem, i) => {
+          const complete = isDone(planItem, setsFor(sets, planItem.exercise_id).length);
+          const name = catalog.exercises.find((e) => e.id === planItem.exercise_id)?.name;
+          return (
+            <button
+              key={planItem.exercise_id}
+              type="button"
+              aria-label={`${name}${complete ? ", done" : ""}`}
+              aria-current={planItem === item ? "step" : undefined}
+              onClick={() => {
+                setIndex(i);
+                setRatingId(null);
+              }}
+              className={`size-12 shrink-0 rounded-xl border-2 text-lg font-bold tabular-nums ${
+                planItem === item ? "border-accent" : "border-transparent bg-surface"
+              } ${complete ? "text-accent" : "text-text"}`}
+            >
+              {complete ? "✓" : i + 1}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="mt-3 flex items-start justify-between gap-4">
+        <div>
+          <p className="text-muted">{day?.name}</p>
+          <h1 className="text-3xl leading-tight font-bold text-balance">{exercise.name}</h1>
+        </div>
+        {!item.ended && (
+          <button
+            type="button"
+            onClick={() => setSwapping(true)}
+            className="min-h-12 shrink-0 rounded-xl border border-line px-4 font-semibold"
+          >
+            Swap
+          </button>
+        )}
+      </div>
+      <p className="mt-1 text-lg text-muted">
+        {item.sets} {item.sets === 1 ? "set" : "sets"} of {formatReps(item.rep_min, item.rep_max)}{" "}
+        reps, rest {formatClock(item.rest_seconds)}
+      </p>
+
+      <SetTable
+        exercise={exercise}
+        rows={Math.max(item.ended ? 0 : item.sets, today.length)}
+        today={today}
+        previous={previous}
+        onEdit={setEditing}
+      />
+
+      <div className="sticky bottom-0 mt-auto bg-bg pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+        <RestBar workoutId={workout.id} />
+        {rating ? (
+          <RatePanel onRate={rate} />
+        ) : done && extraAt !== position ? (
+          <div className="flex flex-col gap-3">
+            {!item.ended && (
+              <button
+                type="button"
+                onClick={() => setExtraAt(position)}
+                className="btn border border-line"
+              >
+                Add another set
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => (nextIndex < 0 ? go("finish") : setIndex(nextIndex))}
+              className="btn min-h-18 bg-accent text-xl text-on-accent"
+            >
+              {nextIndex < 0 ? "Finish workout" : "Next exercise"}
+            </button>
+          </div>
+        ) : (
+          <LogPanel
+            key={position}
+            exercise={exercise}
+            start={prefill(item, today, previous)}
+            setNumber={today.length + 1}
+            onLog={async (weight, reps) => {
+              const id = await logSet(db, {
+                workoutId: workout.id,
+                exerciseId: exercise.id,
+                weight,
+                reps,
+                restSeconds: item.rest_seconds,
+              });
+              setRatingId(id);
+              setExtraAt(null);
+              void runner.run();
+            }}
+          />
+        )}
+      </div>
+
+      {editing && (
+        <EditSheet key={editing.id} set={editing} exercise={exercise} onClose={() => setEditing(null)} />
+      )}
+      {swapping && (
+        <Sheet title={`Swap ${exercise.name}`} onClose={() => setSwapping(false)}>
+          <p className="mb-3 text-muted">Just for this workout.</p>
+          <ul className="flex flex-col gap-2">
+            {swapOptions(catalog, plan, exercise.id).map((option) => (
+              <li key={option.id}>
+                <button
+                  type="button"
+                  className="btn justify-start border border-line text-left"
+                  onClick={async () => {
+                    await swapExercise(db, workout.id, exercise.id, option.id);
+                    // With sets already done, the original keeps its place and the swap follows it.
+                    if (today.length) setIndex(plan.indexOf(item) + 1);
+                    setRatingId(null);
+                    setSwapping(false);
+                    void runner.run();
+                  }}
+                >
+                  {option.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {swapOptions(catalog, plan, exercise.id).length === 0 && (
+            <p className="text-lg">Every similar exercise is already in this workout.</p>
+          )}
+        </Sheet>
+      )}
+    </main>
+  );
+}
+
+function SetTable({
+  exercise,
+  rows,
+  today,
+  previous,
+  onEdit,
+}: {
+  exercise: Exercise;
+  rows: number;
+  today: SetLog[];
+  previous: SetLog[];
+  onEdit: (set: SetLog) => void;
+}) {
+  const text = (set: SetLog) => `${formatWeight(set.weight_lb, exercise)} × ${set.reps}`;
+  return (
+    <table className="mt-4 mb-6 w-full border-collapse text-left tabular-nums">
+      <thead className="text-muted">
+        <tr>
+          <th className="w-10 pb-1 font-semibold">Set</th>
+          <th className="pb-1 font-semibold">Last time</th>
+          <th className="pb-1 pl-3 font-semibold">Today</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Array.from({ length: rows }, (_, i) => {
+          const now = today[i];
+          const before = previous[i];
+          return (
+            <tr key={now?.id ?? i} className="border-t border-line/40">
+              <td className="text-lg font-bold text-muted">{i + 1}</td>
+              <td className="py-2 text-lg text-muted">
+                {before ? text(before) : "None"}
+                {before && before.rir !== null && (
+                  <span className="block text-sm">{formatRir(before.rir)}</span>
+                )}
+              </td>
+              <td className="pl-3">
+                {now ? (
+                  <button
+                    type="button"
+                    aria-label={`Edit set ${i + 1}: ${text(now)}`}
+                    onClick={() => onEdit(now)}
+                    className="min-h-14 w-full text-left text-xl font-bold"
+                  >
+                    {text(now)}
+                    <span className="block text-sm font-normal text-muted">
+                      {[formatRir(now.rir), "Edit"].filter(Boolean).join(", ")}
+                    </span>
+                  </button>
+                ) : (
+                  <div className="min-h-14" />
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function WeightAndReps({
+  exercise,
+  weight,
+  reps,
+  onWeight,
+  onReps,
+}: {
+  exercise: Exercise;
+  weight: number | null;
+  reps: number | null;
+  onWeight: (weight: number | null) => void;
+  onReps: (reps: number | null) => void;
+}) {
+  const [typedAssist, setTypedAssist] = useState((weight ?? 0) < 0);
+  const assisted = weight ? weight < 0 : typedAssist;
+  const label = assisted
+    ? "Assist (lb)"
+    : isBodyweight(exercise)
+      ? weight
+        ? "Added weight (lb)"
+        : "Bodyweight, plus (lb)"
+      : "Weight (lb)";
+  return (
+    <div className="flex flex-col gap-3">
+      <Stepper
+        label={label}
+        value={weight}
+        step={exercise.weight_step_lb}
+        placeholder="Weight?"
+        decimal
+        negative={assisted}
+        onChange={(value) => {
+          if (value) setTypedAssist(value < 0);
+          onWeight(value === null ? null : clampWeight(value, exercise));
+        }}
+      />
+      {canBeAssisted(exercise) && (
+        <button
+          type="button"
+          onClick={() => {
+            setTypedAssist(!assisted);
+            if (weight) onWeight(-weight);
+          }}
+          className="min-h-12 font-semibold underline underline-offset-4"
+        >
+          {assisted ? "Switch to added weight" : "Switch to assisted"}
+        </button>
+      )}
+      <Stepper
+        label="Reps"
+        value={reps}
+        step={1}
+        onChange={(value) => onReps(value === null ? null : clampReps(value))}
+      />
+    </div>
+  );
+}
+
+function LogPanel({
+  exercise,
+  start,
+  setNumber,
+  onLog,
+}: {
+  exercise: Exercise;
+  start: { weight: number | null; reps: number };
+  setNumber: number;
+  onLog: (weight: number, reps: number) => Promise<void>;
+}) {
+  const [weight, setWeight] = useState(start.weight ?? (isBodyweight(exercise) ? 0 : null));
+  const [reps, setReps] = useState<number | null>(start.reps);
+  const busy = useRef(false);
+  const ready = weight !== null && reps !== null;
+
+  async function log() {
+    if (!ready || busy.current) return;
+    busy.current = true;
+    try {
+      await onLog(weight, reps);
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  return (
+    <div>
+      {start.weight === null && !isBodyweight(exercise) && (
+        <p className="mb-2 text-center text-muted">
+          First time here. Start light, with about 3 reps left.
+        </p>
+      )}
+      <WeightAndReps
+        exercise={exercise}
+        weight={weight}
+        reps={reps}
+        onWeight={setWeight}
+        onReps={setReps}
+      />
+      <button
+        type="button"
+        onClick={log}
+        disabled={!ready}
+        className="btn mt-4 min-h-18 bg-accent text-xl text-on-accent"
+      >
+        {weight === null ? "Enter a weight" : `Log set ${setNumber}`}
+      </button>
+    </div>
+  );
+}
+
+function RatePanel({ onRate }: { onRate: (rir: number | null) => void }) {
+  return (
+    <div role="group" aria-label="Effort">
+      <p className="text-center text-xl font-bold">How many more could you have done?</p>
+      <div className="mt-3 grid grid-cols-5 gap-2">
+        {[0, 1, 2, 3, 4].map((rir) => (
+          <button
+            key={rir}
+            type="button"
+            onClick={() => onRate(rir)}
+            className="min-h-20 touch-manipulation rounded-xl bg-accent text-2xl font-bold text-on-accent"
+          >
+            {rir === 4 ? "4+" : rir}
+          </button>
+        ))}
+      </div>
+      {/* Sits where "Log set" was, so an accidental double tap only skips the rating. */}
+      <button type="button" onClick={() => onRate(null)} className="btn mt-4 min-h-18 border border-line">
+        Skip
+      </button>
+    </div>
+  );
+}
+
+function RestBar({ workoutId }: { workoutId: string }) {
+  const { db } = useSession();
+  const rest = useLiveQuery(async () => (await db.getMeta("rest")) ?? null, [db]);
+  const active = rest?.workoutId === workoutId;
+  const now = useNow(active);
+  if (!rest || !active) return null;
+  const left = secondsLeft(rest.endsAt, now);
+  return (
+    <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-surface py-1 pr-1 pl-4">
+      <p role="timer" className="text-3xl font-bold tabular-nums">
+        {left > 0 ? formatClock(left) : <span className="text-accent">Rest done</span>}
+      </p>
+      <div className="flex">
+        {left > 0 && (
+          <button
+            type="button"
+            className="min-h-12 px-4 font-semibold"
+            onClick={() => void db.setMeta("rest", { ...rest, endsAt: rest.endsAt + 30_000 })}
+          >
+            +30 s
+          </button>
+        )}
+        <button
+          type="button"
+          className="min-h-12 px-4 font-semibold"
+          onClick={() => void db.meta.delete("rest")}
+        >
+          {left > 0 ? "Stop" : "Hide"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EditSheet({
+  set,
+  exercise,
+  onClose,
+}: {
+  set: SetLog;
+  exercise: Exercise;
+  onClose: () => void;
+}) {
+  const { db, runner } = useSession();
+  const [weight, setWeight] = useState<number | null>(set.weight_lb);
+  const [reps, setReps] = useState<number | null>(set.reps);
+  const [rir, setRir] = useState(set.rir);
+  const finish = async (change: Promise<void>) => {
+    await change;
+    void runner.run();
+    onClose();
+  };
+  return (
+    <Sheet title={`Set ${set.set_number}`} onClose={onClose}>
+      <WeightAndReps
+        exercise={exercise}
+        weight={weight}
+        reps={reps}
+        onWeight={setWeight}
+        onReps={setReps}
+      />
+      <div className="mt-5">
+        <Scale
+          label="Reps left"
+          from={0}
+          to={4}
+          value={rir}
+          onChange={setRir}
+          format={(value) => (value === 4 ? "4+" : String(value))}
+        />
+      </div>
+      <div className="mt-6 flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={() => void finish(deleteSet(db, set.id))}
+          className="btn border border-danger text-danger"
+        >
+          Delete set
+        </button>
+        <button
+          type="button"
+          disabled={weight === null || reps === null}
+          onClick={() => {
+            if (weight === null || reps === null) return;
+            void finish(updateSet(db, set.id, { weight_lb: weight, reps, rir }));
+          }}
+          className="btn bg-accent text-on-accent"
+        >
+          Save
+        </button>
+      </div>
+    </Sheet>
+  );
+}

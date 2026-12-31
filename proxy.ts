@@ -46,6 +46,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Manifest and icons must load without a login, or iOS can't install the app.
-  matcher: ["/((?!_next/static|_next/image|manifest.webmanifest|icons/|apple-icon|icon|favicon.ico).*)"],
+  // The manifest, icons and service worker must load without a login redirect.
+  matcher: ["/((?!_next/static|_next/image|manifest.webmanifest|sw.js|icons/|apple-icon|icon|favicon.ico).*)"],
 };

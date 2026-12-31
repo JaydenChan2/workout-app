@@ -24,7 +24,9 @@ export default function LoginPage() {
       setError(
         error.code === "invalid_credentials"
           ? "Wrong email or password."
-          : "Couldn't log in. Check your signal and try again.",
+          : error.status
+            ? "Login isn't working right now. The app's setup may need fixing."
+            : "Couldn't log in. Check your signal and try again.",
       );
     } catch {
       setError("Couldn't log in. Check your signal and try again.");

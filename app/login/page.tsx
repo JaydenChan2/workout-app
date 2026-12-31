@@ -1,0 +1,76 @@
+"use client";
+
+import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+const INPUT = "min-h-14 w-full rounded-xl border border-line bg-surface px-4 text-lg";
+
+export default function LoginPage() {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function logIn(form: FormData) {
+    setBusy(true);
+    setError(null);
+    try {
+      const { error } = await createClient().auth.signInWithPassword({
+        email: String(form.get("email")).trim(),
+        password: String(form.get("password")),
+      });
+      if (!error) {
+        window.location.replace("/");
+        return;
+      }
+      setError(
+        error.code === "invalid_credentials"
+          ? "Wrong email or password."
+          : "Couldn't log in. Check your signal and try again.",
+      );
+    } catch {
+      setError("Couldn't log in. Check your signal and try again.");
+    }
+    setBusy(false);
+  }
+
+  return (
+    <main className="screen">
+      <h1 className="text-4xl font-bold">Log in</h1>
+      <form
+        method="post"
+        className="mt-8 flex flex-col gap-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void logIn(new FormData(event.currentTarget));
+        }}
+      >
+        <label className="flex flex-col gap-2 font-semibold">
+          Email
+          <input
+            className={INPUT}
+            name="email"
+            type="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            required
+          />
+        </label>
+        <label className="flex flex-col gap-2 font-semibold">
+          Password
+          <input
+            className={INPUT}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+        </label>
+        <p role="alert" className="min-h-6 text-danger">
+          {error}
+        </p>
+        <button type="submit" disabled={busy} className="btn bg-accent text-on-accent">
+          {busy ? "Logging in…" : "Log in"}
+        </button>
+      </form>
+    </main>
+  );
+}

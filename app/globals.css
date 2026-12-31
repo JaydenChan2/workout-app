@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0b0c0e;
+  --color-surface: #191b1f;
+  --color-line: #6d737d;
+  --color-text: #f5f6f7;
+  --color-muted: #b3b8c0;
+  --color-accent: #ff7a1a;
+  --color-on-accent: #160a00;
+  --color-danger: #ff9d9d;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* One phone-width screen that clears the notch and the home bar. */
+@utility screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 32rem;
+  margin-inline: auto;
+  padding: calc(env(safe-area-inset-top) + 1.5rem) calc(env(safe-area-inset-right) + 1.25rem)
+    calc(env(safe-area-inset-bottom) + 1.25rem) calc(env(safe-area-inset-left) + 1.25rem);
+}
+
+@utility btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.5rem;
+  border-radius: 0.875rem;
+  padding-inline: 1.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  touch-action: manipulation;
+  &:disabled {
+    opacity: 0.55;
+  }
+}

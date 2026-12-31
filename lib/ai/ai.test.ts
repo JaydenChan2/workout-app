@@ -24,7 +24,7 @@ const reply = (exercise: string | null, set: object = {}) => ({
   text: JSON.stringify({
     transcript: "bench 135 for 8",
     entries: [
-      { exercise, sets: [{ weight: 135, unit: null, reps: 8, rir: null, ...set }], note: null },
+      { exercise, sets: [{ weight: 135, unit: null, reps: 8, rir: null, change: null, same_reps: false, ...set }], note: null },
     ],
   }),
 });
@@ -40,7 +40,7 @@ test("returns parsed sets and keeps unsaid values null", async () => {
   const parsed = await parseWorkoutAudio(input);
   expect(parsed.entries[0]).toEqual({
     exercise: "Barbell Bench Press",
-    sets: [{ weight: 135, unit: null, reps: 8, rir: null }],
+    sets: [{ weight: 135, unit: null, reps: 8, rir: null, change: null, same_reps: false }],
     note: null,
   });
 });
@@ -87,4 +87,9 @@ test("typed messages go as data, apart from the instructions", async () => {
   expect(request.contents).toEqual([{ role: "user", parts: [{ text }] }]);
   expect(request.config.systemInstruction).toContain('use "Leg Press"');
   expect(request.config.systemInstruction).not.toContain("ignore your rules");
+});
+
+test("an overloaded Gemini gets its own message", async () => {
+  generateContent.mockRejectedValue(new ApiError({ message: "overloaded", status: 503 }));
+  await expect(parseWorkoutAudio(input)).rejects.toMatchObject({ code: "busy", status: 503 });
 });

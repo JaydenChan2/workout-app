@@ -293,7 +293,9 @@ test("food saves offline, syncs once, and unsynced changes win over the server",
   await a.logProtein(db, "2026-01-02", { meal: "Eggs", protein_g: 24 });
   await a.logProtein(db, "2026-01-02", { meal: null, protein_g: 30 });
   await a.setProteinTarget(db, 150);
-  const [eggs, plain] = await db.protein_logs.orderBy("id").toArray();
+  const logs = await db.protein_logs.toArray();
+  const eggs = logs.find((log) => log.meal === "Eggs")!;
+  const plain = logs.find((log) => log.meal === null)!;
   server.loseReply = true;
   await expect(push(db, server)).rejects.toMatchObject({ kind: "offline" });
   server.loseReply = false;

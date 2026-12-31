@@ -11,6 +11,9 @@ export const parsedLogSchema = z.object({
           unit: z.enum(["lb", "kg"]).nullable(),
           reps: z.number().int().min(0).max(200).nullable(),
           rir: z.number().int().min(0).max(4).nullable(),
+          /** Difference from their previous set, for "up 5". Our code does the sum. */
+          change: z.number().min(-500).max(500).nullable(),
+          same_reps: z.boolean(),
         }),
       ),
       note: z.string().nullable(),

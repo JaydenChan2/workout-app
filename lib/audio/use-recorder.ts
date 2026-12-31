@@ -22,6 +22,7 @@ export function useRecorder(onClip: (clip: Clip) => void) {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const busy = useRef(false);
+  const cancelled = useRef(false);
   const mounted = useRef(true);
   const onClipRef = useRef(onClip);
 
@@ -32,6 +33,13 @@ export function useRecorder(onClip: (clip: Clip) => void) {
   const stop = useCallback(() => {
     if (recorder.current?.state === "recording") recorder.current.stop();
   }, []);
+
+  /** Ends without sending, even while the permission question is still open. */
+  const cancel = useCallback(() => {
+    cancelled.current = true;
+    setError(null);
+    stop();
+  }, [stop]);
 
   useEffect(() => {
     mounted.current = true;
@@ -50,6 +58,7 @@ export function useRecorder(onClip: (clip: Clip) => void) {
   const start = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
+    cancelled.current = false;
     setError(null);
     setStatus("starting");
 
@@ -76,7 +85,7 @@ export function useRecorder(onClip: (clip: Clip) => void) {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
-      if (!mounted.current) return release();
+      if (!mounted.current || cancelled.current) return release();
 
       const active = new MediaRecorder(stream, { mimeType: format, audioBitsPerSecond: 64_000 });
       const chunks: Blob[] = [];
@@ -93,7 +102,7 @@ export function useRecorder(onClip: (clip: Clip) => void) {
       };
       active.onstop = () => {
         release();
-        if (failed || !mounted.current) return;
+        if (failed || cancelled.current || !mounted.current) return;
         const mimeType = active.mimeType || format;
         onClipRef.current({
           blob: new Blob(chunks, { type: mimeType }),
@@ -108,9 +117,9 @@ export function useRecorder(onClip: (clip: Clip) => void) {
       setStatus("recording");
     } catch (cause) {
       release();
-      if (mounted.current) setError(micError(cause));
+      if (mounted.current && !cancelled.current) setError(micError(cause));
     }
   }, [stop]);
 
-  return { status, error, startedAt, start, stop };
+  return { status, error, startedAt, start, stop, cancel };
 }

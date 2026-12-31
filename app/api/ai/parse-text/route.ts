@@ -1,20 +1,15 @@
 import { z } from "zod";
 import { parseWorkoutText } from "@/lib/ai";
 import { aiFailure, fail } from "@/lib/ai/http";
+import { contextSchema } from "@/lib/ai/request";
 import { MAX_TEXT_LENGTH } from "@/lib/logging/limits";
 import { isSignedIn } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
 
 const MAX_BODY = 20_000;
-const name = z.string().min(1).max(80);
-const bodySchema = z.object({
+const bodySchema = contextSchema.extend({
   text: z.string().trim().min(1).max(MAX_TEXT_LENGTH),
-  exercises: z
-    .array(z.object({ name, aliases: z.array(name).max(12) }))
-    .min(1)
-    .max(100),
-  currentExercise: name.optional(),
 });
 
 export async function POST(request: Request) {

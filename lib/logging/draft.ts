@@ -19,17 +19,31 @@ const LB_PER_KG = 2.20462;
 export const toLb = (weight: number, unit: "lb" | "kg" | null) =>
   Math.round((unit === "kg" ? weight * LB_PER_KG : weight) * 10) / 10;
 
-export function draftFromAi(parsed: ParsedLog, exercises: Exercise[]): DraftEntry[] {
+/** Each exercise's latest set in this workout, by exercise id. */
+export type LastSets = Map<number, { weight: number; reps: number }>;
+
+export function draftFromAi(
+  parsed: ParsedLog,
+  exercises: Exercise[],
+  lastSets: LastSets = new Map(),
+): DraftEntry[] {
   // "Three plates" must be asked about, never saved as 3 lb.
   const plates = /\bplates?\b/i.test(parsed.transcript);
   return parsed.entries.map((entry) => {
     const exercise = exercises.find((e) => e.name === entry.exercise);
+    const last = exercise && lastSets.get(exercise.id);
     const min = exercise && !canBeAssisted(exercise) ? 0 : MIN_WEIGHT;
     return {
       exerciseId: exercise?.id ?? null,
       options: [],
-      sets: entry.sets.map(({ weight, unit, reps, rir }) => {
-        const lb = weight === null || (plates && Math.abs(weight) < 10) ? null : toLb(weight, unit);
+      sets: entry.sets.map(({ weight: said, unit, reps: saidReps, rir, change, same_reps }) => {
+        const reps = saidReps ?? (same_reps && last ? last.reps : null);
+        const lb =
+          said === null
+            ? fromLast(last?.weight, change, unit)
+            : plates && Math.abs(said) < 10
+              ? null
+              : toLb(said, unit);
         return {
           weight: lb !== null && lb >= min && lb <= MAX_WEIGHT ? lb : null,
           reps: reps !== null && reps <= MAX_REPS ? reps : null,
@@ -39,6 +53,16 @@ export function draftFromAi(parsed: ParsedLog, exercises: Exercise[]): DraftEntr
       note: entry.note?.trim() || null,
     };
   });
+}
+
+/** "Up 5" on an assisted set could mean more help or less, so that one is asked about. */
+function fromLast(
+  last: number | undefined,
+  change: number | null,
+  unit: "lb" | "kg" | null,
+): number | null {
+  if (last === undefined || change === null || (last < 0 && change !== 0)) return null;
+  return Math.round((last + toLb(change, unit)) * 10) / 10;
 }
 
 /** Far from last time? Percentages mean nothing at zero or below, so those compare by steps. */

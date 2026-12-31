@@ -4,6 +4,7 @@ import { draftFromAi, isUnusualWeight, toLb } from "./draft";
 import catalog from "./exercises.fixture.json";
 import { matchExercise } from "./match";
 import { parseText } from "./parse";
+import { suggestExercises } from "./read";
 
 const exercises = catalog as Exercise[];
 const slug = (id: number | null) => exercises.find((e) => e.id === id)?.slug ?? null;
@@ -136,7 +137,7 @@ test("a weight counted in plates is left for the user", () => {
       {
         transcript,
         entries: [
-          { exercise: "Leg Press", sets: [{ weight, unit: null, reps: 10, rir: null }], note: null },
+          { exercise: "Leg Press", sets: [{ weight, unit: null, reps: 10, rir: null, change: null, same_reps: false }], note: null },
         ],
       },
       exercises,
@@ -144,4 +145,38 @@ test("a weight counted in plates is left for the user", () => {
   expect(read("three plates on leg press for ten", 3)).toBe(null);
   expect(read("leg press 270, three plates a side, for ten", 270)).toBe(270);
   expect(read("lateral raise with 5s for ten", 5)).toBe(5);
+});
+
+test("a spoken exercise that isn't in today's workout is suggested, never picked", () => {
+  const entry = { exerciseId: null, options: [], sets: [], note: null };
+  const suggest = (transcript: string) =>
+    suggestExercises([entry], transcript, exercises, current).map((e) => [e.exerciseId, e.options.map(slug)])[0];
+  expect(suggest("squat 225 for 5")).toEqual([null, ["back-squat"]]);
+  expect(suggest("up five, got eight")).toEqual([null, ["leg-press"]]);
+  const known = { ...entry, exerciseId: 1 };
+  expect(suggestExercises([known], "squat 225x5", exercises, current)).toEqual([known]);
+});
+
+test("sets described from the last one are worked out here", () => {
+  const read = (name: string, set: object, last?: { weight: number; reps: number }) => {
+    const exercise = exercises.find((e) => e.name === name)!;
+    const blank = { weight: null, unit: null, reps: null, rir: null, change: null, same_reps: false };
+    const parsed = { transcript: "", entries: [{ exercise: name, sets: [{ ...blank, ...set }], note: null }] };
+    const [{ sets }] = draftFromAi(parsed, exercises, new Map(last ? [[exercise.id, last]] : []));
+    return [sets[0].weight, sets[0].reps];
+  };
+  const bench = "Barbell Bench Press";
+  const last = { weight: 135, reps: 8 };
+  expect(read(bench, { change: 0, same_reps: true }, last)).toEqual([135, 8]);
+  expect(read(bench, { change: 5, reps: 6 }, last)).toEqual([140, 6]);
+  expect(read(bench, { change: -10 }, last)).toEqual([125, null]);
+  expect(read(bench, { change: 5, unit: "kg", reps: 6 }, last)).toEqual([146, 6]);
+  expect(read(bench, { weight: 150, change: 5, reps: 6 }, last)).toEqual([150, 6]);
+  expect(read(bench, { change: -200, reps: 6 }, last)).toEqual([null, 6]);
+  // Nothing logged for this exercise today, so there's nothing to go by.
+  expect(read(bench, { change: 0, same_reps: true })).toEqual([null, null]);
+  const pullUp = "Pull-Up (or Assisted)";
+  expect(read(pullUp, { change: 0, same_reps: true }, { weight: -40, reps: 8 })).toEqual([-40, 8]);
+  expect(read(pullUp, { change: 5, reps: 8 }, { weight: -40, reps: 8 })).toEqual([null, 8]);
+  expect(read(pullUp, { change: 5, reps: 8 }, { weight: 0, reps: 8 })).toEqual([5, 8]);
 });

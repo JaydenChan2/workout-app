@@ -18,8 +18,10 @@ import { isDone, swapOptions } from "@/lib/workout/plan";
 import { formatClock, secondsLeft } from "@/lib/workout/timer";
 import { go, useNow, useWakeLock } from "./hooks";
 import { useSession } from "./session";
+import type { Saved } from "./confirm-sheet";
 import { TypeSheet } from "./type-sheet";
 import { Scale, Sheet, Stepper, SyncBadge } from "./ui";
+import { useVoice, VoiceSheets } from "./voice";
 
 export function useActiveWorkout() {
   const { db } = useSession();
@@ -61,7 +63,8 @@ function ActiveWorkout({
   const [ratingId, setRatingId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SetLog | null>(null);
   const [swapping, setSwapping] = useState(false);
-  const [typing, setTyping] = useState(false);
+  /** The text the box opens with. Null while it's closed. */
+  const [typing, setTyping] = useState<string | null>(null);
   // Follows an exercise by id, because saving typed sets can add one to the plan.
   const [jumpTo, setJumpTo] = useState<number | null>(null);
   const [extraAt, setExtraAt] = useState<string | null>(null);
@@ -74,6 +77,12 @@ function ActiveWorkout({
     setIndex(i);
   };
   const exercise = catalog.exercises.find((e) => e.id === item?.exercise_id);
+  const voice = useVoice({
+    today: catalog.exercises.filter((e) => plan.some((p) => p.exercise_id === e.id)),
+    current: exercise,
+    // Sets come in order, so the latest one wins.
+    lastSets: new Map(sets.map((s) => [s.exercise_id, { weight: s.weight_lb, reps: s.reps }])),
+  });
   if (!item || !exercise) return null;
 
   const today = setsFor(sets, exercise.id);
@@ -84,6 +93,13 @@ function ActiveWorkout({
   const done = isDone(item, today.length);
   const nextIndex = firstOpen(plan);
   const rating = today.find((set) => set.id === ratingId);
+
+  function showSaved({ exerciseId, setId, rated }: Saved) {
+    setJumpTo(exerciseId);
+    setExtraAt(null);
+    // Same question as after a tapped set, unless they already gave the answer.
+    setRatingId(rated ? null : setId);
+  }
 
   async function rate(rir: number | null) {
     if (ratingId && rir !== null) {
@@ -137,7 +153,7 @@ function ActiveWorkout({
         <div className="flex shrink-0 flex-col gap-2">
           <button
             type="button"
-            onClick={() => setTyping(true)}
+            onClick={() => setTyping("")}
             className="min-h-12 rounded-xl border border-line px-4 font-semibold"
           >
             Type it
@@ -196,6 +212,7 @@ function ActiveWorkout({
             exercise={exercise}
             start={next}
             setNumber={today.length + 1}
+            onSpeak={voice.start}
             onLog={async (weight, reps) => {
               const id = await logSet(db, {
                 workoutId: workout.id,
@@ -215,19 +232,16 @@ function ActiveWorkout({
       {editing && (
         <EditSheet key={editing.id} set={editing} exercise={exercise} onClose={() => setEditing(null)} />
       )}
-      {typing && (
+      {typing !== null && (
         <TypeSheet
           workoutId={workout.id}
           current={exercise}
-          onClose={() => setTyping(false)}
-          onSaved={({ exerciseId, setId, rated }) => {
-            setJumpTo(exerciseId);
-            setExtraAt(null);
-            // Same question as after a tapped set, unless they already typed the answer.
-            setRatingId(rated ? null : setId);
-          }}
+          start={typing}
+          onClose={() => setTyping(null)}
+          onSaved={showSaved}
         />
       )}
+      <VoiceSheets voice={voice} workoutId={workout.id} onType={setTyping} onSaved={showSaved} />
       {swapping && (
         <Sheet title={`Swap ${exercise.name}`} onClose={() => setSwapping(false)}>
           <p className="mb-3 text-muted">Just for this workout.</p>
@@ -383,11 +397,13 @@ function LogPanel({
   exercise,
   start,
   setNumber,
+  onSpeak,
   onLog,
 }: {
   exercise: Exercise;
   start: NextSet;
   setNumber: number;
+  onSpeak: () => void;
   onLog: (weight: number, reps: number) => Promise<void>;
 }) {
   const [weight, setWeight] = useState(start.weight ?? (isBodyweight(exercise) ? 0 : null));
@@ -415,14 +431,35 @@ function LogPanel({
         onWeight={setWeight}
         onReps={setReps}
       />
-      <button
-        type="button"
-        onClick={log}
-        disabled={!ready}
-        className="btn mt-4 min-h-18 bg-accent text-xl text-on-accent"
-      >
-        {weight === null ? "Enter a weight" : `Log set ${setNumber}`}
-      </button>
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          aria-label="Say it"
+          onClick={onSpeak}
+          className="flex min-h-18 w-18 shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line"
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          onClick={log}
+          disabled={!ready}
+          className="btn min-h-18 bg-accent text-xl text-on-accent"
+        >
+          {weight === null ? "Enter a weight" : `Log set ${setNumber}`}
+        </button>
+      </div>
     </div>
   );
 }

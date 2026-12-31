@@ -12,12 +12,14 @@ export function parseWorkoutAudio(input: {
   audio: Uint8Array;
   mimeType: string;
   exercises: ExerciseOption[];
+  currentExercise?: string;
 }): Promise<ParsedLog> {
-  const data = Buffer.from(input.audio).toString("base64");
+  const { audio, mimeType, exercises, currentExercise } = input;
+  const data = Buffer.from(audio).toString("base64");
   return parseWorkout(
-    { inlineData: { mimeType: input.mimeType, data } },
-    workoutPrompt({ source: "audio", exercises: input.exercises }),
-    input.exercises,
+    { inlineData: { mimeType, data } },
+    workoutPrompt({ source: "audio", exercises, currentExercise }),
+    exercises,
   );
 }
 

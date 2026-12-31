@@ -5,8 +5,8 @@
 Phone-first PWA: open it at the gym, see today's workout, log sets in a couple of taps, get told
 what weight to use next.
 
-**Current milestone: 5 (food and crew).** Built, waiting on the user's phone test. Don't start
-Milestone 6 without the user's go-ahead.
+**Current milestone: 6 (voice logging).** Built, waiting on the user's phone test. Don't start
+Milestone 7 without the user's go-ahead.
 
 ## Commands
 
@@ -22,7 +22,7 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
 ## How offline works
 
 - `/` is one client app (`app/_app/`). Its screens live in the URL hash, so moving between them never
-  needs the network. `/login` and `/mic-test` are separate pages that need signal.
+  needs the network. `/login` is a separate page that needs signal.
 - `public/sw.js` caches only the app shell, and swaps in a new version once all its files are saved.
   An update shows up the second time the app is opened.
 - Every change goes through `lib/db/actions.ts`, which saves to Dexie and queues it in `outbox` in one
@@ -48,6 +48,15 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   is left blank.
 - `set_logs.note` is visible to the crew.
 - Add new phrases to `lib/logging/phrases.test.ts`.
+
+## Voice logging
+
+- Tap to start, tap to stop. The clip goes to `/api/ai/parse-audio` with today's exercises and the one
+  on screen, then to the same confirm card as typing (`confirm-sheet.tsx`).
+- Gemini only reports what was said. "Up 5" comes back as `change: 5` and `lib/logging/draft.ts` does
+  the sum from that exercise's last set today, which is never sent.
+- "Up 5" on an assisted set is ambiguous, so the weight is left blank.
+- An exercise outside today's workout is suggested, never picked.
 
 ## Food and crew
 

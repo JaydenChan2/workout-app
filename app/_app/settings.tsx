@@ -48,11 +48,6 @@ export function SettingsScreen() {
           <span className="font-semibold">Split</span>
           <span className="text-muted">{split?.name ?? "Choose one"}</span>
         </a>
-        {/* A full page load on purpose: this screen needs a signal anyway. */}
-        <a href="/mic-test" className={row}>
-          <span className="font-semibold">Mic test</span>
-          <span className="text-muted">Needs signal</span>
-        </a>
       </div>
       <section className="mt-8" aria-label="Sync">
         <p className="text-lg text-muted">{syncText}</p>

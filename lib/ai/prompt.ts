@@ -33,6 +33,12 @@ Rules:
   }
 - One entry per exercise and one item in sets per set performed.
 - "3 sets of 8 at 135, last one was 6" is three sets at 135: 8, 8 and 6 reps.
+- Some sets are described by comparing with their previous set, which you can't see. Don't work the
+  weight out. Leave weight null and put the difference in change: "same weight" is 0, "up 5" is 5,
+  "down 10" is -10. Otherwise change is null. unit goes with change too.
+- same_reps: true only for "same again" or "same reps", with reps null. Otherwise false.
+- "Same again" is one set with change 0 and same_reps true. "Up 5, got 6" is one set with change 5
+  and reps 6. "Same weight, got 6" is one set with change 0 and reps 6.
 - Never guess. Any value that wasn't said is null.
 - unit: "lb" or "kg" only if said, else null. Never convert weights.
 - Weight given in plates ("three plates") is null, because it's unclear what that adds up to. Put

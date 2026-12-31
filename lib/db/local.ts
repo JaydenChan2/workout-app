@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
 import type {
+  AiReview,
   BodyweightLog,
   Catalog,
   Checkin,
@@ -17,6 +18,7 @@ export type SyncedTable =
   | "bodyweight_logs"
   | "protein_logs"
   | "protein_targets"
+  | "ai_reviews"
   | "profiles";
 
 /** A row that still has to reach Supabase. The row itself is read when it's sent. */
@@ -49,6 +51,7 @@ export class LocalDb extends Dexie {
   set_logs!: EntityTable<SetLog, "id">;
   bodyweight_logs!: EntityTable<BodyweightLog, "logged_on">;
   protein_logs!: EntityTable<ProteinLog, "id">;
+  ai_reviews!: EntityTable<AiReview, "week_start">;
   outbox!: EntityTable<OutboxEntry, "key">;
 
   /** One database per account, so two people on one phone never mix. */
@@ -65,6 +68,8 @@ export class LocalDb extends Dexie {
     this.version(2).stores({ bodyweight_logs: "logged_on" });
     // Milestone 5.
     this.version(3).stores({ protein_logs: "id, logged_on" });
+    // Milestone 7.
+    this.version(4).stores({ ai_reviews: "week_start" });
   }
 
   async getMeta<K extends MetaKey>(key: K): Promise<MetaValue<K> | undefined> {

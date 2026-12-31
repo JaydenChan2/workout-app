@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
+  AiReview,
   BodyweightLog,
   Catalog,
   Checkin,
@@ -25,7 +26,10 @@ const KEY = {
   set_logs: "id",
   bodyweight_logs: "logged_on",
   protein_logs: "id",
+  ai_reviews: "week_start",
 } as const;
+/** Tables keyed by person and date instead of an id made on the phone. */
+const PER_PERSON = new Set<keyof typeof KEY>(["bodyweight_logs", "ai_reviews"]);
 
 type Reply<T> = {
   data: T | null;
@@ -99,7 +103,7 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
   return {
     async upsert(table, rows) {
       await checkSession();
-      const onConflict = table === "bodyweight_logs" ? "user_id,logged_on" : KEY[table];
+      const onConflict = PER_PERSON.has(table) ? `user_id,${KEY[table]}` : KEY[table];
       unwrap(
         await supabase
           .from(table)
@@ -177,6 +181,7 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
         bodyweight_logs,
         protein_logs,
         protein_target,
+        ai_reviews,
       ] = await Promise.all([
           read<Catalog["exercises"][number]>(
             "exercises",
@@ -232,6 +237,16 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
             .eq("user_id", userId)
             .abortSignal(limit())
             .then((reply) => unwrap<{ target_g: number }[]>(reply)[0]?.target_g ?? null),
+          all<AiReview>((from, to) =>
+            supabase
+              .from("ai_reviews")
+              .select("week_start,review")
+              .eq("user_id", userId)
+              .gte("week_start", since.slice(0, 10))
+              .order("week_start")
+              .range(from, to)
+              .abortSignal(limit()),
+          ),
         ]);
 
       return {
@@ -242,6 +257,7 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
         bodyweight_logs,
         protein_logs,
         protein_target,
+        ai_reviews,
         set_logs,
       };
     },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { CoachScreen } from "./coach";
 import { CrewScreen } from "./crew";
 import { FinishScreen } from "./finish";
 import { FoodScreen } from "./food";
@@ -49,6 +50,8 @@ function Screens() {
         <SettingsScreen />
       ) : route === "progress" ? (
         <ProgressScreen />
+      ) : route === "coach" ? (
+        <CoachScreen />
       ) : route === "food" ? (
         <FoodScreen />
       ) : route === "crew" ? (
@@ -65,7 +68,7 @@ function Tabs({ route }: { route: Route }) {
   const tab = (to: Route, label: string) => (
     <a
       href={`#${to}`}
-      aria-current={route === to ? "page" : undefined}
+      aria-current={route === to || (route === "coach" && to === "progress") ? "page" : undefined}
       className="flex min-h-14 flex-1 items-center justify-center font-semibold text-muted aria-[current=page]:text-accent"
     >
       {label}

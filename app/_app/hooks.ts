@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { localDate } from "@/lib/workout/format";
 
-export type Route = "" | "progress" | "food" | "crew" | "settings" | "splits" | "workout" | "finish";
+export type Route = "" | "progress" | "coach" | "food" | "crew" | "settings" | "splits" | "workout" | "finish";
 
 function onHashChange(callback: () => void) {
   window.addEventListener("hashchange", callback);

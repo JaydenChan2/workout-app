@@ -1,3 +1,5 @@
+import type { SavedReview } from "@/lib/coach/api";
+
 export type Exercise = {
   id: number;
   slug: string;
@@ -107,3 +109,9 @@ export type CrewMember = {
 };
 /** The last copy loaded, so the Crew tab still opens offline. */
 export type Crew = { linked: boolean; members: CrewMember[]; loadedAt: number };
+
+export type AiReview = {
+  /** Monday of the week it covers, as the user's local date. */
+  week_start: string;
+  review: SavedReview;
+};

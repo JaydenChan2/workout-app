@@ -33,6 +33,15 @@ export function ProgressScreen() {
         <SyncBadge />
       </div>
       {lighterWeek && <LighterWeekNote exerciseIds={lighterWeek} />}
+      <a href="#coach" className="card flex min-h-16 items-center justify-between gap-4">
+        <span>
+          <span className="block text-xl font-bold">Coach</span>
+          <span className="text-muted">Review your week or ask a question</span>
+        </span>
+        <span aria-hidden className="text-2xl text-muted">
+          ›
+        </span>
+      </a>
       {lifts.length === 0 ? (
         <p className="text-lg text-muted">
           Log your first workout and your lifts, records and weekly sets show up here.

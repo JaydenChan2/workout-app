@@ -1,3 +1,4 @@
+import type { SavedReview } from "@/lib/coach/api";
 import { clampTarget, timeOrderedId } from "@/lib/food";
 import { workingWeight, type PastSession } from "@/lib/progression";
 import { swapInPlan } from "@/lib/workout/plan";
@@ -308,6 +309,13 @@ export async function setProteinTarget(db: LocalDb, grams: number): Promise<void
   await db.transaction("rw", [db.meta, db.outbox], async () => {
     await db.setMeta("proteinTarget", clampTarget(grams));
     await db.queue("protein_targets", "me");
+  });
+}
+
+export async function saveReview(db: LocalDb, weekStart: string, review: SavedReview): Promise<void> {
+  await db.transaction("rw", [db.ai_reviews, db.outbox], async () => {
+    await db.ai_reviews.put({ week_start: weekStart, review });
+    await db.queue("ai_reviews", weekStart);
   });
 }
 

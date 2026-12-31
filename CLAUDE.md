@@ -5,8 +5,8 @@
 Phone-first PWA: open it at the gym, see today's workout, log sets in a couple of taps, get told
 what weight to use next.
 
-**Current milestone: 6 (voice logging).** Built, waiting on the user's phone test. Don't start
-Milestone 7 without the user's go-ahead.
+**All 7 milestones are built.** Milestone 7 (AI coach) is waiting on the user's phone test. Don't add
+features without the user's go-ahead.
 
 ## Commands
 
@@ -57,6 +57,17 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   the sum from that exercise's last set today, which is never sent.
 - "Up 5" on an assisted set is ambiguous, so the weight is left blank.
 - An exercise outside today's workout is suggested, never picked.
+
+## AI coach
+
+- `lib/coach/facts.ts` works out every number. `lib/coach/schema.ts` is the full list of what Google
+  gets. Never add names, bodyweight, check-ins, pain notes or set notes to it.
+- One review per finished week, saved with the numbers it was based on. The route returns the saved one
+  instead of asking again.
+- Reviews and questions use `GEMINI_REVIEW_MODEL`, which is slower and has a small daily limit. Swaps use
+  `GEMINI_LOGGING_MODEL`.
+- Swap picks are limited to our own exercises, in code. `swap_group` options come first, without AI.
+- If someone mentions pain, `PainAdvice` is shown in our own words and swap reasons are hidden.
 
 ## Food and crew
 

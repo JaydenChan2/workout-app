@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { discardEmptyWorkout, finishWorkout } from "@/lib/db/actions";
 import { isDone } from "@/lib/workout/plan";
 import { go } from "./hooks";
+import { PainAdvice } from "./pain-advice";
 import { useSession } from "./session";
 import { Scale } from "./ui";
 import { setsFor, useActiveWorkout } from "./workout";
@@ -84,9 +85,7 @@ export function FinishScreen() {
         />
       </label>
       {painNote.trim() && (
-        <p role="status" className="card mt-4 text-lg">
-          Stop or swap the exercise that caused it. If the pain continues, see a professional.
-        </p>
+        <PainAdvice className="card mt-4" />
       )}
       <div className="mt-auto pt-8">
         <button

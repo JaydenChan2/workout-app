@@ -28,3 +28,15 @@ export async function isSignedIn(): Promise<boolean> {
   const { data, error } = await supabase.auth.getClaims();
   return !error && Boolean(data?.claims);
 }
+
+/** This person's saved review for that week, if there is one. Row level security limits it to their own. */
+export async function savedReview(weekStart: string): Promise<unknown> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("ai_reviews")
+    .select("review")
+    .eq("week_start", weekStart)
+    .abortSignal(AbortSignal.timeout(5_000));
+  if (error) throw new Error("Couldn't check for a saved review");
+  return data[0]?.review ?? null;
+}

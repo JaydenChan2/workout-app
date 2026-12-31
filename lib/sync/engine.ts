@@ -1,5 +1,6 @@
 import type { LocalDb, OutboxEntry, SyncedTable } from "@/lib/db/local";
 import type {
+  AiReview,
   BodyweightLog,
   Catalog,
   Checkin,
@@ -31,6 +32,7 @@ export type Snapshot = {
   bodyweight_logs: BodyweightLog[];
   protein_logs: ProteinLog[];
   protein_target: number | null;
+  ai_reviews: AiReview[];
 };
 
 type RowTable = Exclude<SyncedTable, "profiles" | "protein_targets">;
@@ -52,6 +54,7 @@ const PUT_ORDER: RowTable[] = [
   "set_logs",
   "bodyweight_logs",
   "protein_logs",
+  "ai_reviews",
 ];
 const DELETE_ORDER: RowTable[] = ["set_logs", "workout_checkins", "workouts", "protein_logs"];
 const BATCH = 100;
@@ -131,6 +134,7 @@ export async function pull(db: LocalDb, remote: Remote): Promise<void> {
       db.set_logs,
       db.bodyweight_logs,
       db.protein_logs,
+      db.ai_reviews,
       db.outbox,
     ],
     async () => {
@@ -151,6 +155,9 @@ export async function pull(db: LocalDb, remote: Remote): Promise<void> {
       );
       await db.protein_logs.bulkPut(
         snapshot.protein_logs.filter((p) => !waiting.has(`protein_logs:${p.id}`)),
+      );
+      await db.ai_reviews.bulkPut(
+        snapshot.ai_reviews.filter((r) => !waiting.has(`ai_reviews:${r.week_start}`)),
       );
       if (snapshot.protein_target !== null && !waiting.has("protein_targets:me")) {
         await db.setMeta("proteinTarget", snapshot.protein_target);

@@ -14,11 +14,12 @@ import {
   formatWeight,
   isBodyweight,
 } from "@/lib/workout/format";
-import { isDone, swapOptions } from "@/lib/workout/plan";
+import { isDone } from "@/lib/workout/plan";
 import { formatClock, secondsLeft } from "@/lib/workout/timer";
 import { go, useNow, useWakeLock } from "./hooks";
 import { useSession } from "./session";
 import type { Saved } from "./confirm-sheet";
+import { SwapSheet } from "./swap-sheet";
 import { TypeSheet } from "./type-sheet";
 import { Scale, Sheet, Stepper, SyncBadge } from "./ui";
 import { useVoice, VoiceSheets } from "./voice";
@@ -243,32 +244,19 @@ function ActiveWorkout({
       )}
       <VoiceSheets voice={voice} workoutId={workout.id} onType={setTyping} onSaved={showSaved} />
       {swapping && (
-        <Sheet title={`Swap ${exercise.name}`} onClose={() => setSwapping(false)}>
-          <p className="mb-3 text-muted">Just for this workout.</p>
-          <ul className="flex flex-col gap-2">
-            {swapOptions(catalog, plan, exercise.id).map((option) => (
-              <li key={option.id}>
-                <button
-                  type="button"
-                  className="btn justify-start border border-line text-left"
-                  onClick={async () => {
-                    await swapExercise(db, workout.id, exercise.id, option.id);
-                    // With sets already done, the original keeps its place and the swap follows it.
-                    show(plan.indexOf(item) + (today.length ? 1 : 0));
-                    setRatingId(null);
-                    setSwapping(false);
-                    void runner.run();
-                  }}
-                >
-                  {option.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {swapOptions(catalog, plan, exercise.id).length === 0 && (
-            <p className="text-lg">Every similar exercise is already in this workout.</p>
-          )}
-        </Sheet>
+        <SwapSheet
+          exercise={exercise}
+          plan={plan}
+          onClose={() => setSwapping(false)}
+          onSwap={async (newId) => {
+            await swapExercise(db, workout.id, exercise.id, newId);
+            // With sets already done, the original keeps its place and the swap follows it.
+            show(plan.indexOf(item) + (today.length ? 1 : 0));
+            setRatingId(null);
+            setSwapping(false);
+            void runner.run();
+          }}
+        />
       )}
     </main>
   );

@@ -3,11 +3,11 @@ import Dexie from "dexie";
 import { beforeEach, expect, test } from "vitest";
 import * as a from "@/lib/db/actions";
 import { LocalDb } from "@/lib/db/local";
-import type { BodyweightLog, Catalog, Profile, ProteinLog, SetLog, Workout } from "@/lib/db/types";
+import type { AiReview, BodyweightLog, Catalog, Profile, ProteinLog, SetLog, Workout } from "@/lib/db/types";
 import { pull, push, SyncError, SyncRunner, type Remote, type Snapshot } from "./engine";
 
 type Row = Record<string, unknown>;
-const KEY = { workouts: "id", workout_checkins: "workout_id", set_logs: "id", bodyweight_logs: "logged_on", protein_logs: "id" } as const;
+const KEY = { workouts: "id", workout_checkins: "workout_id", set_logs: "id", bodyweight_logs: "logged_on", protein_logs: "id", ai_reviews: "week_start" } as const;
 
 /** Behaves like Supabase: upserts by key, and refuses children without a parent. */
 class FakeServer implements Remote {
@@ -17,6 +17,7 @@ class FakeServer implements Remote {
     set_logs: new Map<string, Row>(),
     bodyweight_logs: new Map<string, Row>(),
     protein_logs: new Map<string, Row>(),
+    ai_reviews: new Map<string, Row>(),
   };
   target: number | null = null;
   profile: Profile = { display_name: "Me", active_split_id: 1, split_started_on: null };
@@ -67,6 +68,7 @@ class FakeServer implements Remote {
       bodyweight_logs: [...this.tables.bodyweight_logs.values()] as unknown as BodyweightLog[],
       protein_logs: [...this.tables.protein_logs.values()] as unknown as ProteinLog[],
       protein_target: this.target,
+      ai_reviews: [...this.tables.ai_reviews.values()] as unknown as AiReview[],
     });
   }
 }
@@ -329,4 +331,15 @@ test("the crew copy survives a failed refresh", async () => {
   expect(await runner.refreshCrew()).toBe("offline");
   expect((await db.getMeta("crew"))?.linked).toBe(true);
   expect(runner.status).toBe("idle");
+});
+
+test("a weekly review is saved once per week and syncs both ways", async () => {
+  const review = { summary: "Good week." } as AiReview["review"];
+  await a.saveReview(db, "2026-01-05", review);
+  await a.saveReview(db, "2026-01-05", review);
+  await push(db, server);
+  expect([...server.tables.ai_reviews.values()]).toEqual([{ week_start: "2026-01-05", review }]);
+  const other = new LocalDb(`other-${n++}`);
+  await pull(other, server);
+  expect(await other.ai_reviews.count()).toBe(1);
 });

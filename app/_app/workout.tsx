@@ -2,8 +2,9 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
-import { deleteSet, lastSessions, logSet, swapExercise, updateSet } from "@/lib/db/actions";
+import { deleteSet, logSet, recentSessions, swapExercise, updateSet } from "@/lib/db/actions";
 import type { Exercise, PlanItem, SetLog, Workout } from "@/lib/db/types";
+import { nextSet, type NextSet, type PastSession } from "@/lib/progression";
 import {
   canBeAssisted,
   clampReps,
@@ -13,7 +14,7 @@ import {
   formatWeight,
   isBodyweight,
 } from "@/lib/workout/format";
-import { isDone, prefill, swapOptions } from "@/lib/workout/plan";
+import { isDone, swapOptions } from "@/lib/workout/plan";
 import { formatClock, secondsLeft } from "@/lib/workout/timer";
 import { go, useNow, useWakeLock } from "./hooks";
 import { useSession } from "./session";
@@ -25,7 +26,7 @@ export function useActiveWorkout() {
     const workout = await db.workouts.filter((w) => !w.finished_at).first();
     if (!workout) return null;
     const sets = await db.set_logs.where({ workout_id: workout.id }).sortBy("set_number");
-    return { workout, sets, last: await lastSessions(db, workout) };
+    return { workout, sets, recent: await recentSessions(db, workout) };
   }, [db]);
 }
 
@@ -44,11 +45,11 @@ export function WorkoutScreen() {
 function ActiveWorkout({
   workout,
   sets,
-  last,
+  recent,
 }: {
   workout: Workout;
   sets: SetLog[];
-  last: Map<number, SetLog[]>;
+  recent: Map<number, PastSession[]>;
 }) {
   const { catalog, db, runner } = useSession();
   const plan = workout.plan ?? [];
@@ -67,7 +68,8 @@ function ActiveWorkout({
   if (!item || !exercise) return null;
 
   const today = setsFor(sets, exercise.id);
-  const previous = last.get(exercise.id) ?? [];
+  const sessions = recent.get(exercise.id) ?? [];
+  const next = nextSet({ item, exercise, today, sessions });
   const day = catalog.split_days.find((d) => d.id === workout.split_day_id);
   const position = `${exercise.id}-${today.length}`;
   const done = isDone(item, today.length);
@@ -142,7 +144,7 @@ function ActiveWorkout({
         exercise={exercise}
         rows={Math.max(item.ended ? 0 : item.sets, today.length)}
         today={today}
-        previous={previous}
+        previous={sessions[0]?.sets ?? []}
         onEdit={setEditing}
       />
 
@@ -171,9 +173,10 @@ function ActiveWorkout({
           </div>
         ) : (
           <LogPanel
-            key={position}
+            // Also starts over if the rating or an edit changes the suggestion.
+            key={`${position}-${next.weight}-${next.reps}`}
             exercise={exercise}
-            start={prefill(item, today, previous)}
+            start={next}
             setNumber={today.length + 1}
             onLog={async (weight, reps) => {
               const id = await logSet(db, {
@@ -236,10 +239,10 @@ function SetTable({
   exercise: Exercise;
   rows: number;
   today: SetLog[];
-  previous: SetLog[];
+  previous: PastSession["sets"];
   onEdit: (set: SetLog) => void;
 }) {
-  const text = (set: SetLog) => `${formatWeight(set.weight_lb, exercise)} × ${set.reps}`;
+  const text = (set: PastSession["sets"][number]) => `${formatWeight(set.weight_lb, exercise)} × ${set.reps}`;
   return (
     <table className="mt-4 mb-6 w-full border-collapse text-left tabular-nums">
       <thead className="text-muted">
@@ -352,7 +355,7 @@ function LogPanel({
   onLog,
 }: {
   exercise: Exercise;
-  start: { weight: number | null; reps: number };
+  start: NextSet;
   setNumber: number;
   onLog: (weight: number, reps: number) => Promise<void>;
 }) {
@@ -373,11 +376,7 @@ function LogPanel({
 
   return (
     <div>
-      {start.weight === null && !isBodyweight(exercise) && (
-        <p className="mb-2 text-center text-muted">
-          First time here. Start light, with about 3 reps left.
-        </p>
-      )}
+      {start.reason && <p className="mb-2 text-center text-balance">{start.reason}</p>}
       <WeightAndReps
         exercise={exercise}
         weight={weight}

@@ -1,3 +1,4 @@
+import type { PastSession } from "@/lib/progression";
 import { swapInPlan } from "@/lib/workout/plan";
 import type { LocalDb } from "./local";
 import type { Checkin, PlanItem, SetLog, Workout } from "./types";
@@ -195,27 +196,44 @@ export async function chooseSplit(db: LocalDb, splitId: number, today: string): 
   });
 }
 
-/** Each exercise's sets from the most recent other workout that included it. */
-export async function lastSessions(
+export async function logBodyweight(db: LocalDb, date: string, weight: number): Promise<void> {
+  await db.transaction("rw", [db.bodyweight_logs, db.outbox], async () => {
+    await db.bodyweight_logs.put({ logged_on: date, weight_lb: weight });
+    await db.queue("bodyweight_logs", date);
+  });
+}
+
+const SESSIONS_NEEDED = 2;
+
+/** The last two sessions of each exercise in this workout, newest first, from any split. */
+export async function recentSessions(
   db: LocalDb,
   current: Workout,
-): Promise<Map<number, SetLog[]>> {
-  const result = new Map<number, SetLog[]>();
+): Promise<Map<number, PastSession[]>> {
+  const result = new Map<number, PastSession[]>();
   await Promise.all(
-    (current.plan ?? []).map(async ({ exercise_id }) => {
-      const latest = await db.set_logs
-        .where("[exercise_id+logged_at]")
-        .between([exercise_id, ""], [exercise_id, "\uffff"])
-        .reverse()
-        .filter((set) => set.workout_id !== current.id)
-        .first();
-      const sets = latest
-        ? await db.set_logs
-            .where({ workout_id: latest.workout_id })
-            .filter((set) => set.exercise_id === exercise_id)
-            .sortBy("set_number")
-        : [];
-      result.set(exercise_id, sets);
+    (current.plan ?? []).map(async (item) => {
+      const seen = new Set([current.id]);
+      const sessions: PastSession[] = [];
+      while (sessions.length < SESSIONS_NEEDED) {
+        const latest = await db.set_logs
+          .where("[exercise_id+logged_at]")
+          .between([item.exercise_id, ""], [item.exercise_id, "\uffff"])
+          .reverse()
+          .filter((set) => !seen.has(set.workout_id))
+          .first();
+        if (!latest) break;
+        seen.add(latest.workout_id);
+        const sets = await db.set_logs
+          .where({ workout_id: latest.workout_id })
+          .filter((set) => set.exercise_id === item.exercise_id)
+          .sortBy("set_number");
+        // Judge it by what was planned that day, not by today's plan.
+        const workout = await db.workouts.get(latest.workout_id);
+        const then = workout?.plan?.find((p) => p.exercise_id === item.exercise_id) ?? item;
+        sessions.push({ sets, planned: then.sets, rep_min: then.rep_min, rep_max: then.rep_max });
+      }
+      result.set(item.exercise_id, sessions);
     }),
   );
   return result;

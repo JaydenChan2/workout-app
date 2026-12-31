@@ -5,8 +5,8 @@
 Phone-first PWA: open it at the gym, see today's workout, log sets in a couple of taps, get told
 what weight to use next.
 
-**Current milestone: 2 (manual logging).** Built, waiting on the user's phone test and about 2 weeks
-of gym use. Expect fixes. Don't start Milestone 3 without the user's go-ahead.
+**Current milestone: 3 (smart weights and progress).** Built, waiting on the user's phone test. Don't
+start Milestone 4 without the user's go-ahead.
 
 ## Commands
 
@@ -17,8 +17,7 @@ of gym use. Expect fixes. Don't start Milestone 3 without the user's go-ahead.
 ## Stack
 
 Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tailwind 4, Supabase
-(Postgres and Auth), Dexie, Zod, `@google/genai`, Vitest, Vercel Hobby. Recharts arrives in
-Milestone 3.
+(Postgres and Auth), Dexie, Zod, `@google/genai`, Recharts, Vitest, Vercel Hobby.
 
 ## How offline works
 
@@ -29,6 +28,15 @@ Milestone 3.
 - Every change goes through `lib/db/actions.ts`, which saves to Dexie and queues it in `outbox` in one
   transaction. `lib/sync/engine.ts` sends workouts, then check-ins, then sets, as upserts.
 - Local databases are per user. Never push one user's rows into another account.
+
+## Weight suggestions and progress
+
+- All suggestion rules live in `lib/progression.ts`: pure, no AI, every rule tested. Agreed details:
+  going lighter always moves at least one step, two misses only count at the same working weight, and
+  sets below the working weight block an increase.
+- A past session is judged against its own saved `workouts.plan`, not today's plan.
+- `lib/progress.ts` works out 1RM, PRs, hard sets, bodyweight average and the lighter week note.
+- Charts must work offline, so import Recharts normally. A lazy chunk wouldn't be in the cached shell.
 
 ## Hard rules
 

@@ -1,4 +1,4 @@
-import type { Catalog, Exercise, PlanItem, SetLog, SplitDay, Workout } from "@/lib/db/types";
+import type { Catalog, Exercise, PlanItem, SplitDay, Workout } from "@/lib/db/types";
 
 export function daysOf(catalog: Catalog, splitId: number | null): SplitDay[] {
   return catalog.split_days
@@ -80,27 +80,6 @@ export function swapInPlan(
 
 export function isDone(item: PlanItem, setsDone: number): boolean {
   return Boolean(item.ended) || setsDone >= item.sets;
-}
-
-/** What to show in the weight and reps boxes before the next set. */
-export function prefill(
-  item: PlanItem,
-  today: SetLog[],
-  last: SetLog[],
-): { weight: number | null; reps: number } {
-  const index = today.length;
-  const lastSame = last[index] ?? last.at(-1);
-  const previous = today.at(-1);
-  if (!previous) {
-    return { weight: lastSame?.weight_lb ?? null, reps: lastSame?.reps ?? item.rep_min };
-  }
-  // If today's weight already differs from last time, keep what they're using today.
-  const lastPrevious = last[index - 1] ?? last.at(-1);
-  const followingLast = lastPrevious?.weight_lb === previous.weight_lb;
-  return {
-    weight: followingLast && lastSame ? lastSame.weight_lb : previous.weight_lb,
-    reps: lastSame?.reps ?? previous.reps,
-  };
 }
 
 const NUDGE_DAYS = 56;

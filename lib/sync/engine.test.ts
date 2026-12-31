@@ -1,12 +1,13 @@
 import "fake-indexeddb/auto";
+import Dexie from "dexie";
 import { beforeEach, expect, test } from "vitest";
 import * as a from "@/lib/db/actions";
 import { LocalDb } from "@/lib/db/local";
-import type { Catalog, Profile, SetLog, Workout } from "@/lib/db/types";
+import type { BodyweightLog, Catalog, Profile, SetLog, Workout } from "@/lib/db/types";
 import { push, SyncError, SyncRunner, type Remote, type Snapshot } from "./engine";
 
 type Row = Record<string, unknown>;
-const KEY = { workouts: "id", workout_checkins: "workout_id", set_logs: "id" } as const;
+const KEY = { workouts: "id", workout_checkins: "workout_id", set_logs: "id", bodyweight_logs: "logged_on" } as const;
 
 /** Behaves like Supabase: upserts by key, and refuses children without a parent. */
 class FakeServer implements Remote {
@@ -14,6 +15,7 @@ class FakeServer implements Remote {
     workouts: new Map<string, Row>(),
     workout_checkins: new Map<string, Row>(),
     set_logs: new Map<string, Row>(),
+    bodyweight_logs: new Map<string, Row>(),
   };
   profile: Profile = { display_name: "Me", active_split_id: 1, split_started_on: null };
   calls: string[] = [];
@@ -28,7 +30,7 @@ class FakeServer implements Remote {
   async upsert(table: keyof typeof KEY, rows: object[]) {
     await this.enter(`put ${table}`);
     for (const row of rows as Row[]) {
-      if (table !== "workouts" && !this.tables.workouts.has(row.workout_id as string)) {
+      if ("workout_id" in row && !this.tables.workouts.has(row.workout_id as string)) {
         throw new SyncError("rejected", "23503");
       }
       if ((row.reps as number) > 200) throw new SyncError("rejected", "23514");
@@ -52,6 +54,7 @@ class FakeServer implements Remote {
       workouts: [...this.tables.workouts.values()] as unknown as Workout[],
       workout_checkins: [],
       set_logs: [...this.tables.set_logs.values()] as unknown as SetLog[],
+      bodyweight_logs: [...this.tables.bodyweight_logs.values()] as unknown as BodyweightLog[],
     });
   }
 }
@@ -199,6 +202,51 @@ test("last session follows the exercise, not the split, and finish saves check-i
   await a.chooseSplit(db, 4, "2026-02-01");
   const second = await start(null);
   await log(second, 6);
-  const last = await a.lastSessions(db, (await db.workouts.get(second))!);
-  expect(last.get(1)?.map((s) => s.reps)).toEqual([8, 7]);
+  const recent = await a.recentSessions(db, (await db.workouts.get(second))!);
+  expect(recent.get(1)?.map((s) => [s.planned, s.sets.map((x) => x.reps)])).toEqual([[3, [8, 7]]]);
+});
+
+test("recent sessions are the last two, newest first, each with that day's plan", async () => {
+  for (const [sets, reps] of [[3, 5], [2, 6], [3, 7]]) {
+    await a.startWorkout(db, {
+      dayId: 1, plan: [{ ...plan[0], sets }], sleep: null, soreness: null, today: "2026-01-01",
+    });
+    const id = (await db.workouts.filter((w) => !w.finished_at).first())!.id;
+    await log(id, reps);
+    await a.finishWorkout(db, id, { effort: null, painNote: "" });
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  const now = (await db.workouts.get(await start(null)))!;
+  const recent = (await a.recentSessions(db, now)).get(1);
+  expect(recent?.map((s) => [s.planned, s.sets[0].reps])).toEqual([[3, 7], [2, 6]]);
+});
+
+test("weighing in twice in a day keeps one entry, and it syncs both ways", async () => {
+  await a.logBodyweight(db, "2026-01-01", 180);
+  await a.logBodyweight(db, "2026-01-01", 179.5);
+  await push(db, server);
+  expect([...server.tables.bodyweight_logs.values()]).toEqual([
+    { logged_on: "2026-01-01", weight_lb: 179.5 },
+  ]);
+  server.tables.bodyweight_logs.set("2026-01-02", { logged_on: "2026-01-02", weight_lb: 181 });
+  await new SyncRunner(db, server).run();
+  expect(await db.bodyweight_logs.count()).toBe(2);
+});
+
+test("sets saved by the Milestone 2 app survive the storage upgrade", async () => {
+  const old = new Dexie("workout-upgrade");
+  old.version(1).stores({
+    meta: "key",
+    workouts: "id, finished_at",
+    workout_checkins: "workout_id",
+    set_logs: "id, workout_id, [exercise_id+logged_at]",
+    outbox: "key, table",
+  });
+  await old.table("set_logs").add({ id: "s", workout_id: "w", exercise_id: 1, logged_at: "x" });
+  await old.table("outbox").add({ key: "set_logs:s", table: "set_logs", rowId: "s" });
+  old.close();
+  const upgraded = new LocalDb("upgrade");
+  expect(await upgraded.set_logs.count()).toBe(1);
+  expect(await upgraded.outbox.count()).toBe(1);
+  expect(await upgraded.bodyweight_logs.count()).toBe(0);
 });

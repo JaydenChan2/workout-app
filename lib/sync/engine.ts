@@ -1,5 +1,5 @@
 import type { LocalDb, OutboxEntry, SyncedTable } from "@/lib/db/local";
-import type { Catalog, Checkin, Profile, SetLog, Workout } from "@/lib/db/types";
+import type { BodyweightLog, Catalog, Checkin, Profile, SetLog, Workout } from "@/lib/db/types";
 
 export type SyncFailure = "offline" | "signed_out" | "rejected";
 
@@ -19,6 +19,7 @@ export type Snapshot = {
   workouts: Workout[];
   workout_checkins: Checkin[];
   set_logs: SetLog[];
+  bodyweight_logs: BodyweightLog[];
 };
 
 type RowTable = Exclude<SyncedTable, "profiles">;
@@ -32,7 +33,7 @@ export interface Remote {
 }
 
 // Parents before children: a set can't be saved before its workout exists.
-const PUT_ORDER: RowTable[] = ["workouts", "workout_checkins", "set_logs"];
+const PUT_ORDER: RowTable[] = ["workouts", "workout_checkins", "set_logs", "bodyweight_logs"];
 const DELETE_ORDER: RowTable[] = ["set_logs", "workout_checkins", "workouts"];
 const BATCH = 100;
 
@@ -100,7 +101,14 @@ export async function pull(db: LocalDb, remote: Remote): Promise<void> {
   const snapshot = await remote.pull();
   await db.transaction(
     "rw",
-    [db.meta, db.workouts, db.workout_checkins, db.set_logs, db.outbox],
+    [
+      db.meta,
+      db.workouts,
+      db.workout_checkins,
+      db.set_logs,
+      db.bodyweight_logs,
+      db.outbox,
+    ],
     async () => {
       const waiting = new Set(await db.outbox.toCollection().primaryKeys());
       await db.setMeta("catalog", snapshot.catalog);
@@ -114,6 +122,9 @@ export async function pull(db: LocalDb, remote: Remote): Promise<void> {
         ),
       );
       await db.set_logs.bulkPut(snapshot.set_logs.filter((s) => !waiting.has(`set_logs:${s.id}`)));
+      await db.bodyweight_logs.bulkPut(
+        snapshot.bodyweight_logs.filter((b) => !waiting.has(`bodyweight_logs:${b.logged_on}`)),
+      );
     },
   );
 }

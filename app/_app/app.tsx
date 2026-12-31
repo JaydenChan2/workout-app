@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { FinishScreen } from "./finish";
 import { useRoute, type Route } from "./hooks";
+import { ProgressScreen } from "./progress";
 import { AccountProvider, SessionGate } from "./session";
 import { SettingsScreen } from "./settings";
 import { SplitsScreen } from "./splits";
@@ -42,7 +43,13 @@ function Screens() {
   if (route === "splits") return <SplitsScreen />;
   return (
     <>
-      {route === "settings" ? <SettingsScreen /> : <TodayScreen />}
+      {route === "settings" ? (
+        <SettingsScreen />
+      ) : route === "progress" ? (
+        <ProgressScreen />
+      ) : (
+        <TodayScreen />
+      )}
       <Tabs route={route} />
     </>
   );
@@ -61,7 +68,8 @@ function Tabs({ route }: { route: Route }) {
   return (
     <nav className="fixed inset-x-0 bottom-0 border-t border-line/50 bg-bg pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex max-w-lg">
-        {tab("#", "Today", route !== "settings")}
+        {tab("#", "Today", route !== "settings" && route !== "progress")}
+        {tab("#progress", "Progress", route === "progress")}
         {tab("#settings", "Settings", route === "settings")}
       </div>
     </nav>

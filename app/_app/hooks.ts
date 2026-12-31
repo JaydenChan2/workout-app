@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-export type Route = "" | "settings" | "splits" | "workout" | "finish";
+export type Route = "" | "progress" | "settings" | "splits" | "workout" | "finish";
 
 function onHashChange(callback: () => void) {
   window.addEventListener("hashchange", callback);

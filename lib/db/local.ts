@@ -1,7 +1,12 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
-import type { Catalog, Checkin, Profile, SetLog, Workout } from "./types";
+import type { BodyweightLog, Catalog, Checkin, Profile, SetLog, Workout } from "./types";
 
-export type SyncedTable = "workouts" | "workout_checkins" | "set_logs" | "profiles";
+export type SyncedTable = 
+  | "workouts"
+  | "workout_checkins"
+  | "set_logs"
+  | "bodyweight_logs"
+  | "profiles";
 
 /** A row that still has to reach Supabase. The row itself is read when it's sent. */
 export type OutboxEntry = {
@@ -29,6 +34,7 @@ export class LocalDb extends Dexie {
   workouts!: EntityTable<Workout, "id">;
   workout_checkins!: EntityTable<Checkin, "workout_id">;
   set_logs!: EntityTable<SetLog, "id">;
+  bodyweight_logs!: EntityTable<BodyweightLog, "logged_on">;
   outbox!: EntityTable<OutboxEntry, "key">;
 
   /** One database per account, so two people on one phone never mix. */
@@ -41,6 +47,8 @@ export class LocalDb extends Dexie {
       set_logs: "id, workout_id, [exercise_id+logged_at]",
       outbox: "key, table",
     });
+    // Milestone 3. Dexie keeps the existing tables and their data.
+    this.version(2).stores({ bodyweight_logs: "logged_on" });
   }
 
   async getMeta<K extends MetaKey>(key: K): Promise<MetaValue<K> | undefined> {

@@ -6,6 +6,7 @@ import { skipDay, startWorkout } from "@/lib/db/actions";
 import type { SplitDay, Workout } from "@/lib/db/types";
 import { formatReps, localDate } from "@/lib/workout/format";
 import { buildPlan, daysOf, lastFinished, nextDay, shouldGoLighter } from "@/lib/workout/plan";
+import { LighterWeekNote, useHistory } from "./history";
 import { go } from "./hooks";
 import { useSession } from "./session";
 import { Scale, Sheet, SyncBadge } from "./ui";
@@ -96,6 +97,7 @@ function DayView({
   onSkip: () => void;
 }) {
   const { db, catalog, runner } = useSession();
+  const history = useHistory();
   const [pickedId, setPickedId] = useState(next.id);
   const [picking, setPicking] = useState(false);
   const [sleep, setSleep] = useState<number | null>(null);
@@ -138,6 +140,8 @@ function DayView({
           </button>
         )}
       </div>
+
+      {history?.lighterWeek && <LighterWeekNote exerciseIds={history.lighterWeek} />}
 
       <ol className="mt-4 divide-y divide-line/40">
         {plan.map((item) => (

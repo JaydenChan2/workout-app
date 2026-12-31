@@ -70,6 +70,11 @@ export type Checkin = {
   session_effort: number | null;
   pain_note: string | null;
 };
+export type BodyweightLog = {
+  /** The user's local date. */
+  logged_on: string;
+  weight_lb: number;
+};
 export type SetLog = {
   id: string;
   workout_id: string;

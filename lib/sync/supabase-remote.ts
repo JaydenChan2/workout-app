@@ -1,10 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Catalog, Checkin, Profile, SetLog, Workout } from "@/lib/db/types";
+import type { BodyweightLog, Catalog, Checkin, Profile, SetLog, Workout } from "@/lib/db/types";
 import { SyncError, type Remote } from "./engine";
 
 const TIMEOUT_MS = 15_000;
 const PAGE = 1000;
 const HISTORY_DAYS = 365;
+/** The column that identifies a row, once it's limited to this user. */
+const KEY = {
+  workouts: "id",
+  workout_checkins: "workout_id",
+  set_logs: "id",
+  bodyweight_logs: "logged_on",
+} as const;
 
 type Reply<T> = {
   data: T | null;
@@ -49,7 +56,7 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
   return {
     async upsert(table, rows) {
       await checkSession();
-      const onConflict = table === "workout_checkins" ? "workout_id" : "id";
+      const onConflict = table === "bodyweight_logs" ? "user_id,logged_on" : KEY[table];
       unwrap(
         await supabase
           .from(table)
@@ -63,9 +70,8 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
 
     async remove(table, ids) {
       await checkSession();
-      const key = table === "workout_checkins" ? "workout_id" : "id";
       unwrap(
-        await supabase.from(table).delete().eq("user_id", userId).in(key, ids).abortSignal(limit()),
+        await supabase.from(table).delete().eq("user_id", userId).in(KEY[table], ids).abortSignal(limit()),
       );
     },
 
@@ -82,8 +88,17 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
           supabase.from(table).select(columns).order("id").range(from, to).abortSignal(limit()),
         );
 
-      const [exercises, splits, split_days, planned_exercises, profile, workouts, checkins, sets] =
-        await Promise.all([
+      const [
+        exercises,
+        splits,
+        split_days,
+        planned_exercises,
+        profile,
+        workouts,
+        checkins,
+        sets,
+        bodyweight_logs,
+      ] = await Promise.all([
           read<Catalog["exercises"][number]>(
             "exercises",
             "id,slug,name,muscle_group,swap_group,aliases,weight_step_lb",
@@ -131,6 +146,16 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
               .range(from, to)
               .abortSignal(limit()),
           ),
+          all<BodyweightLog>((from, to) =>
+            supabase
+              .from("bodyweight_logs")
+              .select("logged_on,weight_lb")
+              .eq("user_id", userId)
+              .gte("logged_on", since.slice(0, 10))
+              .order("logged_on")
+              .range(from, to)
+              .abortSignal(limit()),
+          ),
         ]);
 
       return {
@@ -138,6 +163,7 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
         profile,
         workouts,
         workout_checkins: checkins,
+        bodyweight_logs,
         // Same date format as sets logged here, so sorting by text stays correct.
         set_logs: sets.map((set) => ({ ...set, logged_at: new Date(set.logged_at).toISOString() })),
       };

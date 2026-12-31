@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Catalog, Exercise, PlanItem, SetLog, SplitDay, Workout } from "@/lib/db/types";
+import type { Catalog, Exercise, PlanItem, SplitDay, Workout } from "@/lib/db/types";
 import { clampWeight, formatWeight, localDate, parseNumber } from "./format";
 import * as p from "./plan";
 import { formatClock, secondsLeft } from "./timer";
@@ -14,7 +14,6 @@ const exercise = (id: number, slug: string, swap_group = "g"): Exercise => ({
 const item = (exercise_id: number, sets = 3): PlanItem => ({
   exercise_id, sets, rep_min: 5, rep_max: 8, rest_seconds: 180,
 });
-const set = (weight_lb: number, reps: number) => ({ weight_lb, reps }) as SetLog;
 const workout = (id: string, split_day_id: number, finished_at: string | null): Workout => ({
   id, split_day_id, finished_at, started_at: "2026-01-01T00:00:00Z", plan: null,
 });
@@ -74,22 +73,6 @@ describe("swaps", () => {
     expect(p.swapInPlan([item(1), item(2)], 0, 3, 1)).toEqual([
       { ...item(1), ended: true }, item(3, 2), item(2),
     ]);
-  });
-});
-
-describe("prefill", () => {
-  const last = [set(135, 8), set(135, 7), set(130, 8)];
-  test("matches last session set by set", () => {
-    expect(p.prefill(item(1), [], last)).toEqual({ weight: 135, reps: 8 });
-    expect(p.prefill(item(1), [set(135, 8)], last)).toEqual({ weight: 135, reps: 7 });
-    expect(p.prefill(item(1), [set(135, 8), set(135, 7)], last)).toEqual({ weight: 130, reps: 8 });
-  });
-  test("keeps today's weight once it differs", () => {
-    expect(p.prefill(item(1), [set(140, 6)], last)).toEqual({ weight: 140, reps: 7 });
-  });
-  test("asks for a weight with no history", () => {
-    expect(p.prefill(item(1), [], [])).toEqual({ weight: null, reps: 5 });
-    expect(p.prefill(item(1), [set(50, 9)], [])).toEqual({ weight: 50, reps: 9 });
   });
 });
 

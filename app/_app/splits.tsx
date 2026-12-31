@@ -39,7 +39,7 @@ export function SplitsScreen() {
       <p className="mt-2 text-lg text-muted">
         Your history follows each exercise, so switching never loses it.
       </p>
-      <ul className="mt-6 flex flex-col gap-3">
+      <ul className="mt-6 flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5">
         {splits.map((split) => (
           <li key={split.id} className="card">
             <details>

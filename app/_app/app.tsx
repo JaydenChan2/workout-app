@@ -67,9 +67,9 @@ function Tabbed({ route }: { route: Route }) {
     crew: <CrewScreen />,
   };
   return (
-    <div className={resume ? "has-resume" : undefined}>
+    <div className={`desk lg:pl-60 ${resume ? "has-resume" : ""}`}>
       {screens[route] ?? <TodayScreen />}
-      <div className="fixed inset-x-0 bottom-0 z-20">
+      <div className="fixed inset-x-0 bottom-0 z-20 lg:inset-y-0 lg:right-auto lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-white/8 lg:bg-surface">
         {resume && <ResumeBar workoutId={resume.id} name={day?.name ?? "Workout"} />}
         <Tabs route={route} />
       </div>
@@ -85,10 +85,10 @@ function ResumeBar({ workoutId, name }: { workoutId: string; name: string }) {
   const now = useNow(resting);
   const left = rest && resting ? secondsLeft(rest.endsAt, now) : 0;
   return (
-    <div className="mx-auto max-w-lg px-3 pb-2">
+    <div className="mx-auto max-w-lg px-3 pb-2 lg:order-last lg:mx-0 lg:mt-auto lg:w-full lg:pb-4">
       <a
         href="#workout"
-        className="flex min-h-15 items-center justify-between gap-4 rounded-2xl bg-accent py-2 pr-3 pl-5 text-on-accent"
+        className="flex min-h-15 items-center justify-between gap-4 rounded-2xl bg-accent py-2 pr-3 pl-5 text-on-accent lg:flex-col lg:items-start lg:gap-0 lg:py-3"
       >
         <span className="heading min-w-0 truncate">{name}</span>
         <span className="flex shrink-0 items-center gap-1 text-lg font-bold tabular-nums">
@@ -116,8 +116,9 @@ const TABS = [
 
 function Tabs({ route }: { route: Route }) {
   return (
-    <nav className="rounded-t-[1.75rem] bg-surface pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto grid h-(--tabs-h) max-w-lg grid-cols-5">
+    <nav className="rounded-t-[1.75rem] bg-surface pb-[env(safe-area-inset-bottom)] lg:rounded-none lg:bg-transparent lg:px-3 lg:pt-8">
+      <p className="heading mb-6 hidden px-3 lg:block">Workout</p>
+      <div className="mx-auto grid h-(--tabs-h) max-w-lg grid-cols-5 lg:h-auto lg:grid-cols-1 lg:gap-1">
         {TABS.map(({ to, label, icon, also }) => (
           <a
             key={to}
@@ -128,9 +129,9 @@ function Tabs({ route }: { route: Route }) {
             onClick={() => {
               if (route === to) window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="tab relative flex touch-manipulation flex-col items-center justify-center gap-1 text-[0.8125rem] font-medium text-muted aria-[current]:text-text"
+            className="tab relative flex touch-manipulation flex-col items-center justify-center gap-1 text-[0.8125rem] font-medium text-muted aria-[current]:text-text lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3 lg:text-base"
           >
-            <Icon name={icon} className="size-7" />
+            <Icon name={icon} className="size-7 lg:size-6" />
             {label}
           </a>
         ))}

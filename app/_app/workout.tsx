@@ -124,8 +124,8 @@ function ActiveWorkout({
   }
 
   return (
-    <main className="screen pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-0">
-      <header className="flex items-center justify-between gap-3">
+    <main className="screen pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-0 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-x-10 lg:pt-8">
+      <header className="col-span-full flex items-center justify-between gap-3">
         <BackLink to="">Today</BackLink>
         <SyncBadge />
         <a href="#finish" className="quiet flex min-h-12 items-center rounded-xl px-4 font-semibold">
@@ -133,7 +133,7 @@ function ActiveWorkout({
         </a>
       </header>
 
-      <nav ref={strip} aria-label="Exercises" className="-mx-5 mt-2 flex overflow-x-auto px-4">
+      <nav ref={strip} aria-label="Exercises" className="col-span-full -mx-5 mt-2 flex overflow-x-auto px-4">
         {plan.map((planItem, i) => {
           const count = setsFor(sets, planItem.exercise_id).length;
           const complete = isDone(planItem, count);
@@ -222,7 +222,7 @@ function ActiveWorkout({
         onEdit={setEditing}
       />
 
-      <div className="sticky bottom-0 -mx-5 mt-auto rounded-t-3xl bg-surface px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <div className="sticky bottom-0 -mx-5 mt-auto rounded-t-3xl bg-surface px-5 pt-4 lg:static lg:col-start-2 lg:row-span-3 lg:row-start-3 lg:mx-0 lg:mt-4 lg:self-start lg:rounded-3xl lg:pb-5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
         <RestBar workoutId={workout.id} />
         {rating ? (
           <RatePanel onRate={rate} />
@@ -346,7 +346,7 @@ function SetTable({
 }) {
   const text = (set: PastSession["sets"][number]) => `${formatWeight(set.weight_lb, exercise)} × ${set.reps}`;
   return (
-    <table className="mt-2 mb-4 w-full border-collapse text-left tabular-nums">
+    <table className="mt-2 mb-4 w-full self-start border-collapse text-left tabular-nums">
       <thead className="text-muted">
         <tr>
           <th className="w-12 pb-1 font-semibold">Set</th>

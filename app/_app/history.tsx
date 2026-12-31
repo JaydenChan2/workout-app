@@ -34,7 +34,7 @@ export function LighterWeekNote({ exerciseIds }: { exerciseIds: number[] }) {
   const list =
     names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.join(", ");
   return (
-    <section className="card my-4" aria-label="Lighter week">
+    <section className="card col-span-full my-4" aria-label="Lighter week">
       <h2 className="heading">Consider a lighter week</h2>
       <p className="mt-1 text-lg">
         Your sessions have been hard and these haven&apos;t improved in 3 sessions: {list}. Try about

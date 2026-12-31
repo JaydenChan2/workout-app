@@ -27,13 +27,13 @@ export function ProgressScreen() {
   if (!history) return null;
   const { lifts, sets, now, bodyweight, lighterWeek } = history;
   return (
-    <main className="screen aura gap-4 pb-(--tabs-space)">
-      <div className="flex min-h-12 items-center justify-between gap-4">
+    <main className="screen aura desk-grid gap-4 pb-(--tabs-space)">
+      <div className="col-span-full flex min-h-12 items-center justify-between gap-4">
         <h1 className="title">Progress</h1>
         <SyncBadge />
       </div>
       {lighterWeek && <LighterWeekNote exerciseIds={lighterWeek} />}
-      <a href="#coach" className="card flex min-h-16 items-center justify-between gap-4">
+      <a href="#coach" className="card col-span-full flex min-h-16 items-center justify-between gap-4">
         <span>
           <span className="heading block">Coach</span>
           <span className="text-muted">Review your week or ask a question</span>
@@ -82,7 +82,7 @@ function LiftSection({ lifts }: { lifts: Lift[] }) {
   );
 
   return (
-    <section className="card" aria-label="Lift progress">
+    <section className="card lg:row-span-3" aria-label="Lift progress">
       <label className="flex flex-col gap-1 text-muted">
         Lift
         <select

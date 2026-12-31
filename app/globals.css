@@ -226,3 +226,61 @@ body {
     opacity: 0;
   }
 }
+
+/* Computers. The tabs become a sidebar (app.tsx) and pages use the extra width. */
+@utility desk-grid {
+  @variant lg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+    align-content: start;
+  }
+}
+
+@media (width >= 64rem) {
+  :root,
+  .has-resume {
+    --tabs-h: 0rem;
+    --tabs-space: 3rem;
+  }
+  .desk .screen {
+    max-width: 76rem;
+    padding: 2.5rem 2.5rem 3rem;
+  }
+  /* The light spans the window here, not just the page column. */
+  body {
+    background:
+      radial-gradient(ellipse 55% 24rem at 80% 0, rgb(255 255 255 / 0.13), transparent) no-repeat,
+      var(--color-bg);
+  }
+  .aura {
+    background: none;
+  }
+  .sheet,
+  .sheet-top {
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    border-radius: 1.5rem;
+    padding: 1.5rem;
+  }
+  .tab[aria-current] {
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.04));
+    &::after {
+      content: none;
+    }
+  }
+}
+
+@media (hover: hover) {
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button:not(:disabled):hover,
+  a:hover {
+    opacity: 0.85;
+  }
+}

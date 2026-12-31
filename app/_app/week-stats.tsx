@@ -19,7 +19,7 @@ export function WeekStats() {
   const hard = hardSetsByMuscle(sets, catalog, history.now).reduce((sum, week) => sum + week.thisWeek, 0);
   const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2.5 lg:gap-5">
       <Tiles
         items={[
           { icon: "sets", text: plural(sets.length, "set") },
@@ -32,7 +32,7 @@ export function WeekStats() {
         {sets.length === 0 ? (
           <p className="mt-1 text-muted">Log a set and the muscles you train light up here.</p>
         ) : null}
-        <BodyMap targets={targets} className="mt-4 h-64" />
+        <BodyMap targets={targets} className="mt-4 h-64 lg:h-80" />
         <MuscleKey targets={targets} />
       </section>
       <a href="#progress" className="card flex min-h-16 items-center justify-between gap-4 text-lg font-semibold">

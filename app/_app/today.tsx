@@ -79,13 +79,17 @@ function ResumeCard({ workout }: { workout: Workout }) {
   const plan = workout.plan ?? [];
   const logged = (item: PlanItem) =>
     sets?.filter((set) => set.exercise_id === item.exercise_id).length ?? 0;
+  const targets = targetsOf(
+    catalog.exercises.filter((e) => plan.some((item) => item.exercise_id === e.id)),
+  );
   const total = plan.reduce((sum, item) => sum + item.sets, 0);
   // Extra sets on one exercise don't stand in for another's.
   const finished = plan.reduce((sum, item) => sum + Math.min(item.sets, logged(item)), 0);
   return (
-    <main className="screen aura pb-(--tabs-space)">
+    <main className="screen aura relative pb-(--tabs-space)">
       <Header />
-      <section className="card sheen mt-5 pb-2" aria-label="Workout in progress">
+      <div className="mt-5 lg:mt-8 lg:grid lg:grid-cols-[3fr_2fr] lg:items-start lg:gap-6">
+      <section className="card sheen pb-2" aria-label="Workout in progress">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-[2rem] leading-tight tracking-tight">{day?.name ?? "Workout"}</h2>
@@ -115,7 +119,13 @@ function ResumeCard({ workout }: { workout: Workout }) {
           })}
         </ul>
       </section>
-      <div className="dock bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] pb-3">
+      <section className="card hidden lg:block" aria-label="Muscles in this workout">
+        <h2 className="heading">Muscles</h2>
+        <BodyMap targets={targets} className="mt-5 h-72" />
+        <MuscleKey targets={targets} />
+      </section>
+      </div>
+      <div className="dock bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] pb-3 lg:absolute lg:top-11 lg:right-10 lg:bottom-auto lg:w-60 lg:bg-none lg:p-0">
         <button
           type="button"
           onClick={() => go("workout")}
@@ -178,9 +188,10 @@ function DayView({
   const targets = targetsOf(exercisesOf(plan));
 
   return (
-    <main className="screen aura pb-(--tabs-space)">
+    <main className="screen aura relative pb-(--tabs-space)">
       <Header />
-      <div className="mt-5">
+      <div className="lg:mt-3 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-center lg:gap-14">
+      <div className="mt-5 lg:mt-0">
         <Segments
           label="Show"
           options={[
@@ -192,10 +203,12 @@ function DayView({
         />
       </div>
       <WeekStrip />
+      </div>
       {view === "week" ? (
         <WeekStats />
       ) : (
-        <>
+        <div className="lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6">
+          <div>
           {history?.lighterWeek && <LighterWeekNote exerciseIds={history.lighterWeek} />}
           <section className="card sheen" aria-label="Today's workout">
             <p className="tag">{splitName}</p>
@@ -224,7 +237,9 @@ function DayView({
             </div>
           </section>
 
-          <h3 className="heading mt-7 mb-3">Exercises</h3>
+          </div>
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <h3 className="heading mt-7 mb-3 lg:mt-0">Exercises</h3>
           <Tiles
             items={[
               { icon: "today", text: `${plan.length} exercises` },
@@ -255,6 +270,7 @@ function DayView({
               );
             })}
           </ol>
+          </div>
 
       <section className="card mt-7 flex flex-col gap-5" aria-label="Check-in">
         <Scale label="How did you sleep?" hint="Optional. 5 is great" from={1} to={5} value={sleep} onChange={setSleep} />
@@ -273,10 +289,10 @@ function DayView({
           </div>
         )}
       </section>
-        </>
+        </div>
       )}
 
-      <div className="dock bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] pb-3">
+      <div className="dock bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] pb-3 lg:absolute lg:top-11 lg:right-10 lg:bottom-auto lg:w-60 lg:bg-none lg:p-0">
         <button type="button" onClick={start} className="btn min-h-18 text-xl primary">
           Start workout
         </button>

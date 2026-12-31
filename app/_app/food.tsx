@@ -55,8 +55,8 @@ export function FoodScreen() {
   }
 
   return (
-    <main className="screen gap-4 pb-(--tabs-space)">
-      <div className="flex min-h-12 items-center justify-between gap-4">
+    <main className="screen desk-grid gap-4 pb-(--tabs-space)">
+      <div className="col-span-full flex min-h-12 items-center justify-between gap-4">
         <h1 className="title">Food</h1>
         <SyncBadge />
       </div>
@@ -65,7 +65,7 @@ export function FoodScreen() {
       {/* Stays in view, so adding a meal further down still shows the total change. */}
       <section
         aria-label="Protein today"
-        className="sticky top-[env(safe-area-inset-top)] z-10 -mx-5 bg-bg px-5 pb-3"
+        className="sticky top-[env(safe-area-inset-top)] z-10 col-span-full -mx-5 bg-bg px-5 pb-3 lg:static lg:mx-0 lg:bg-transparent lg:px-0"
       >
         <div className="flex items-end justify-between gap-4">
           <p role="status" className="text-xl">
@@ -109,6 +109,8 @@ export function FoodScreen() {
       </section>
       <AddForm onAdd={add} />
 
+      {eaten.length + recent.length > 0 && (
+        <div className="flex flex-col gap-4 lg:gap-5">
       {eaten.length > 0 && (
         <section className="card" aria-label="Today">
           <h2 className="heading">Today</h2>
@@ -133,6 +135,8 @@ export function FoodScreen() {
       )}
 
       {recent.length > 0 && <MealList title="Recent meals" meals={recent} onAdd={add} />}
+        </div>
+      )}
       <MealList
         title="Easy high-protein meals"
         hint="Rough amounts. Go by the label if there is one."

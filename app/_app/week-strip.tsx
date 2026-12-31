@@ -44,7 +44,7 @@ export function WeekStrip() {
               <span className="tabular-nums">{date.getDate()}</span>
               <span
                 className={`flex size-10 items-center justify-center rounded-full ${
-                  trainedOn.has(key) ? "bg-text text-bg" : "bg-surface"
+                  trainedOn.has(key) ? "bg-text text-bg" : "panel"
                 } ${isToday ? "outline-2 outline-offset-2 outline-accent" : ""}`}
               >
                 {trainedOn.has(key) && <Icon name="check" className="size-6" />}

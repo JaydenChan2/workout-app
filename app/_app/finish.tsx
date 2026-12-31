@@ -45,7 +45,9 @@ export function FinishScreen() {
   };
 
   const back = (
-    <BackLink to="workout">Back to workout</BackLink>
+    <div className="col-span-full">
+      <BackLink to="workout">Back to workout</BackLink>
+    </div>
   );
 
   if (sets.length === 0) {
@@ -68,9 +70,9 @@ export function FinishScreen() {
   }
 
   return (
-    <main className="screen aura pb-0">
+    <main className="screen aura pb-0 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_auto_auto_1fr] lg:gap-x-8">
       {back}
-      <div className="relative -mt-4 flex flex-col items-center pt-10 text-center">
+      <div className="relative col-span-full -mt-4 flex flex-col items-center pt-10 text-center">
         <Ring value={sets.length / planned} className="size-32">
           <Icon name="check" className="size-14" />
         </Ring>
@@ -81,7 +83,7 @@ export function FinishScreen() {
           </p>
         )}
       </div>
-      <section className="card mt-6" aria-label="Workout summary">
+      <section className="card mt-6 lg:row-span-4 lg:self-start" aria-label="Workout summary">
         <dl className="grid grid-cols-2 gap-4">
           {summary.map(([label, value]) => (
             <div key={label}>
@@ -103,7 +105,7 @@ export function FinishScreen() {
           onChange={setEffort}
         />
       </div>
-      <label className="mt-8 flex flex-col gap-2 font-semibold">
+      <label className="col-start-1 mt-8 flex lg:col-start-2 flex-col gap-2 font-semibold">
         Any pain? (optional, only you see this)
         <textarea
           value={painNote}
@@ -115,9 +117,9 @@ export function FinishScreen() {
         />
       </label>
       {painNote.trim() && (
-        <PainAdvice className="card mt-4" />
+        <PainAdvice className="card mt-4 lg:col-start-2" />
       )}
-      <div className="dock bottom-0 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <div className="dock bottom-0 lg:static lg:col-start-2 lg:mt-0 lg:bg-none pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <button
           type="button"
           onClick={() => void leave(finishWorkout(db, workout.id, { effort, painNote }))}

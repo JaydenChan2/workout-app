@@ -52,8 +52,8 @@ export function CrewScreen() {
   const mine = person(profile.active_split_id, data.workouts, data.sets);
 
   return (
-    <main className="screen aura gap-4 pb-(--tabs-space)">
-      <div className="flex min-h-12 items-center justify-between gap-4">
+    <main className="screen aura desk-grid gap-4 pb-(--tabs-space)">
+      <div className="col-span-full flex min-h-12 items-center justify-between gap-4">
         <h1 className="title">Crew</h1>
         <button
           type="button"
@@ -65,7 +65,7 @@ export function CrewScreen() {
         </button>
       </div>
       {problem && (
-        <p role="status" className="text-lg text-muted">
+        <p role="status" className="col-span-full text-lg text-muted">
           {problem === "offline"
             ? "You're offline."
             : problem === "signed_out"
@@ -113,7 +113,7 @@ function Streak({ mine, members, now }: { mine: Person; members: CrewMember[]; n
     now,
   );
   return (
-    <section className="card" aria-label="Shared streak">
+    <section className="card sheen col-span-full" aria-label="Shared streak">
       {streak > 0 ? (
         <>
           <p className="text-xl">

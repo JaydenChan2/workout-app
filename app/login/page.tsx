@@ -35,7 +35,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="screen">
+    <main className="screen lg:max-w-md lg:justify-center">
       {/* eslint-disable-next-line @next/next/no-img-element -- a small local icon that needs no resizing */}
       <img src="/icons/icon-192.png" alt="" width={72} height={72} className="mt-8 mb-6 rounded-2xl" />
       <h1 className="title">Log in</h1>

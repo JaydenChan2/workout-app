@@ -91,6 +91,8 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   muscle group. `body-map.tsx` is our own drawing. Always name the muscles in words beside it.
 - `app.tsx` has the tab bar and the bar that leads back to a workout in progress. Pages with tabs end
   with `pb-(--tabs-space)`, which makes room for both.
+- One site for phones and computers. From 64rem wide (`lg`) the tabs become a sidebar, pages use
+  `desk-grid`, sheets sit in the middle and `dock` buttons move to the top right. Design for the phone first.
 - On the workout screen, keep the next set's row visible above the logging panel.
 
 ## Hard rules

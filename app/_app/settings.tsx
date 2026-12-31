@@ -37,7 +37,7 @@ export function SettingsScreen() {
 
   const row = "flex min-h-16 w-full items-center gap-3 text-left text-lg";
   return (
-    <main className="screen aura pb-(--tabs-space)">
+    <main className="screen aura lg:*:max-w-3xl pb-(--tabs-space)">
       <h1 className="title">Settings</h1>
       <div className="card mt-6 divide-y divide-line/30 py-1">
         <button type="button" onClick={() => setNaming(true)} className={row}>
@@ -68,7 +68,7 @@ export function SettingsScreen() {
           </button>
         )}
       </section>
-      <div className="mt-auto pt-10">
+      <div className="mt-auto pt-10 lg:mt-0">
         <p role="alert" className="text-danger">
           {error}
         </p>

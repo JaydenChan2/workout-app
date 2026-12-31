@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { CrewScreen } from "./crew";
 import { FinishScreen } from "./finish";
+import { FoodScreen } from "./food";
 import { useRoute, type Route } from "./hooks";
 import { ProgressScreen } from "./progress";
 import { AccountProvider, SessionGate } from "./session";
@@ -47,6 +49,10 @@ function Screens() {
         <SettingsScreen />
       ) : route === "progress" ? (
         <ProgressScreen />
+      ) : route === "food" ? (
+        <FoodScreen />
+      ) : route === "crew" ? (
+        <CrewScreen />
       ) : (
         <TodayScreen />
       )}
@@ -56,11 +62,11 @@ function Screens() {
 }
 
 function Tabs({ route }: { route: Route }) {
-  const tab = (href: string, label: string, active: boolean) => (
+  const tab = (to: Route, label: string) => (
     <a
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className="flex min-h-14 flex-1 items-center justify-center text-lg font-semibold text-muted aria-[current=page]:text-accent"
+      href={`#${to}`}
+      aria-current={route === to ? "page" : undefined}
+      className="flex min-h-14 flex-1 items-center justify-center font-semibold text-muted aria-[current=page]:text-accent"
     >
       {label}
     </a>
@@ -68,9 +74,11 @@ function Tabs({ route }: { route: Route }) {
   return (
     <nav className="fixed inset-x-0 bottom-0 border-t border-line/50 bg-bg pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex max-w-lg">
-        {tab("#", "Today", route !== "settings" && route !== "progress")}
-        {tab("#progress", "Progress", route === "progress")}
-        {tab("#settings", "Settings", route === "settings")}
+        {tab("", "Today")}
+        {tab("progress", "Progress")}
+        {tab("food", "Food")}
+        {tab("crew", "Crew")}
+        {tab("settings", "Settings")}
       </div>
     </nav>
   );

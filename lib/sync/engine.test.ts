@@ -3,11 +3,11 @@ import Dexie from "dexie";
 import { beforeEach, expect, test } from "vitest";
 import * as a from "@/lib/db/actions";
 import { LocalDb } from "@/lib/db/local";
-import type { BodyweightLog, Catalog, Profile, SetLog, Workout } from "@/lib/db/types";
-import { push, SyncError, SyncRunner, type Remote, type Snapshot } from "./engine";
+import type { BodyweightLog, Catalog, Profile, ProteinLog, SetLog, Workout } from "@/lib/db/types";
+import { pull, push, SyncError, SyncRunner, type Remote, type Snapshot } from "./engine";
 
 type Row = Record<string, unknown>;
-const KEY = { workouts: "id", workout_checkins: "workout_id", set_logs: "id", bodyweight_logs: "logged_on" } as const;
+const KEY = { workouts: "id", workout_checkins: "workout_id", set_logs: "id", bodyweight_logs: "logged_on", protein_logs: "id" } as const;
 
 /** Behaves like Supabase: upserts by key, and refuses children without a parent. */
 class FakeServer implements Remote {
@@ -16,7 +16,9 @@ class FakeServer implements Remote {
     workout_checkins: new Map<string, Row>(),
     set_logs: new Map<string, Row>(),
     bodyweight_logs: new Map<string, Row>(),
+    protein_logs: new Map<string, Row>(),
   };
+  target: number | null = null;
   profile: Profile = { display_name: "Me", active_split_id: 1, split_started_on: null };
   calls: string[] = [];
   /** Runs before each call, or after the server saved it but before the reply arrives. */
@@ -46,6 +48,14 @@ class FakeServer implements Remote {
     await this.enter("profile");
     Object.assign(this.profile, patch);
   }
+  async saveProteinTarget(grams: number) {
+    await this.enter("target");
+    this.target = grams;
+  }
+  async pullCrew() {
+    await this.enter("crew");
+    return { linked: true, members: [] };
+  }
   async pull(): Promise<Snapshot> {
     await this.enter("pull");
     return structuredClone({
@@ -55,6 +65,8 @@ class FakeServer implements Remote {
       workout_checkins: [],
       set_logs: [...this.tables.set_logs.values()] as unknown as SetLog[],
       bodyweight_logs: [...this.tables.bodyweight_logs.values()] as unknown as BodyweightLog[],
+      protein_logs: [...this.tables.protein_logs.values()] as unknown as ProteinLog[],
+      protein_target: this.target,
     });
   }
 }
@@ -275,4 +287,44 @@ test("typed sets save together, in order, and add an exercise that wasn't planne
   const second = { ...(await db.workouts.get(id))!, id: "other" };
   expect(await a.lastWorkingWeight(db, 1, second.id)).toBe(135);
   expect(await a.lastWorkingWeight(db, 1, id)).toBeNull();
+});
+
+test("food saves offline, syncs once, and unsynced changes win over the server", async () => {
+  await a.logProtein(db, "2026-01-02", { meal: "Eggs", protein_g: 24 });
+  await a.logProtein(db, "2026-01-02", { meal: null, protein_g: 30 });
+  await a.setProteinTarget(db, 150);
+  const [eggs, plain] = await db.protein_logs.orderBy("id").toArray();
+  server.loseReply = true;
+  await expect(push(db, server)).rejects.toMatchObject({ kind: "offline" });
+  server.loseReply = false;
+  await push(db, server);
+  expect(server.tables.protein_logs.size).toBe(2);
+  expect(server.target).toBe(150);
+  await a.updateProtein(db, eggs.id, { meal: "Eggs", protein_g: 18 });
+  await a.deleteProtein(db, plain.id);
+  await a.setProteinTarget(db, 9999);
+  await pull(db, server);
+  expect(await db.protein_logs.toArray()).toEqual([{ ...eggs, protein_g: 18 }]);
+  expect(await db.getMeta("proteinTarget")).toBe(400);
+  await push(db, server);
+  expect([...server.tables.protein_logs.values()]).toEqual([{ ...eggs, protein_g: 18 }]);
+  expect(await db.outbox.count()).toBe(0);
+});
+
+test("a name change syncs without touching the split", async () => {
+  await a.setDisplayName(db, "  Sam ");
+  await a.setDisplayName(db, "   ");
+  await push(db, server);
+  expect(server.profile).toEqual({ display_name: "Sam", active_split_id: 1, split_started_on: null });
+});
+
+test("the crew copy survives a failed refresh", async () => {
+  const runner = new SyncRunner(db, server);
+  expect(await runner.refreshCrew()).toBeNull();
+  server.before = () => {
+    throw new SyncError("offline");
+  };
+  expect(await runner.refreshCrew()).toBe("offline");
+  expect((await db.getMeta("crew"))?.linked).toBe(true);
+  expect(runner.status).toBe("idle");
 });

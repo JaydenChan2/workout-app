@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { localDate } from "@/lib/workout/format";
 
-export type Route = "" | "progress" | "settings" | "splits" | "workout" | "finish";
+export type Route = "" | "progress" | "food" | "crew" | "settings" | "splits" | "workout" | "finish";
 
 function onHashChange(callback: () => void) {
   window.addEventListener("hashchange", callback);
@@ -22,6 +23,20 @@ export function useRoute(): Route {
 
 export function go(route: Route) {
   window.location.hash = route;
+}
+
+function onDateMayChange(callback: () => void) {
+  const timer = setInterval(callback, 60_000);
+  document.addEventListener("visibilitychange", callback);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", callback);
+  };
+}
+
+/** Today's local date. Rolls over even if the app was left open past midnight. */
+export function useToday(): string {
+  return useSyncExternalStore(onDateMayChange, () => localDate(), () => "");
 }
 
 /** Ticks only to redraw. Time left always comes from the timer's end timestamp. */

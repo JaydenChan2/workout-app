@@ -40,7 +40,11 @@ export function ProgressScreen() {
       ) : (
         <>
           <LiftSection lifts={lifts} />
-          <Records records={findRecords(lifts)} />
+          <Records
+            title="Recent PRs"
+            empty="Your first session of each lift sets the mark. Beat it and it shows up here."
+            records={findRecords(lifts)}
+          />
           <HardSets weeks={hardSetsByMuscle(sets, catalog, now)} />
         </>
       )}
@@ -116,15 +120,21 @@ function LiftSection({ lifts }: { lifts: Lift[] }) {
   );
 }
 
-function Records({ records }: { records: PersonalRecord[] }) {
+export function Records({
+  title,
+  empty,
+  records,
+}: {
+  title: string;
+  empty: string;
+  records: PersonalRecord[];
+}) {
   const { catalog } = useSession();
   return (
     <section className="card">
-      <h2 className="text-xl font-bold">Recent PRs</h2>
+      <h2 className="text-xl font-bold break-words">{title}</h2>
       {records.length === 0 ? (
-        <p className="mt-1 text-muted">
-          Your first session of each lift sets the mark. Beat it and it shows up here.
-        </p>
+        <p className="mt-1 text-muted">{empty}</p>
       ) : (
         <ul className="mt-2 divide-y divide-line/40">
           {records.slice(0, RECORDS_SHOWN).map((record) => {

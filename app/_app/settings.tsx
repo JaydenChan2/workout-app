@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { setDisplayName } from "@/lib/db/actions";
 import { signOut, usePendingCount, useSession, useSyncStatus } from "./session";
 import { Sheet } from "./ui";
 
@@ -9,6 +10,7 @@ export function SettingsScreen() {
   const { catalog, profile, runner } = session;
   const pending = usePendingCount();
   const status = useSyncStatus();
+  const [naming, setNaming] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const split = catalog.splits.find((s) => s.id === profile.active_split_id);
@@ -38,6 +40,10 @@ export function SettingsScreen() {
     <main className="screen pb-28">
       <h1 className="text-4xl font-bold">Settings</h1>
       <div className="mt-6">
+        <button type="button" onClick={() => setNaming(true)} className={`${row} w-full text-left`}>
+          <span className="font-semibold">Name</span>
+          <span className="min-w-0 truncate text-muted">{profile.display_name}</span>
+        </button>
         <a href="#splits" className={row}>
           <span className="font-semibold">Split</span>
           <span className="text-muted">{split?.name ?? "Choose one"}</span>
@@ -77,6 +83,7 @@ export function SettingsScreen() {
           Log out
         </button>
       </div>
+      {naming && <NameSheet onClose={() => setNaming(false)} />}
       {confirming && (
         <Sheet title="Log out?" onClose={() => setConfirming(false)}>
           <p className="text-lg">
@@ -93,5 +100,37 @@ export function SettingsScreen() {
         </Sheet>
       )}
     </main>
+  );
+}
+
+function NameSheet({ onClose }: { onClose: () => void }) {
+  const { db, runner, profile } = useSession();
+  const [name, setName] = useState(profile.display_name);
+  return (
+    <Sheet title="Your name" onClose={onClose} top>
+      <form
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!name.trim()) return;
+          await setDisplayName(db, name);
+          void runner.run();
+          onClose();
+        }}
+      >
+        <input
+          data-autofocus
+          aria-label="Your name"
+          autoComplete="off"
+          maxLength={30}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          className="min-h-14 w-full rounded-xl border border-line bg-bg px-4 text-lg"
+        />
+        <p className="mt-2 text-muted">Your crew sees this.</p>
+        <button type="submit" disabled={!name.trim()} className="btn mt-4 bg-accent text-on-accent">
+          Save
+        </button>
+      </form>
+    </Sheet>
   );
 }

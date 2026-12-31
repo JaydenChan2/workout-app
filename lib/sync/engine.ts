@@ -1,5 +1,14 @@
 import type { LocalDb, OutboxEntry, SyncedTable } from "@/lib/db/local";
-import type { BodyweightLog, Catalog, Checkin, Profile, SetLog, Workout } from "@/lib/db/types";
+import type {
+  BodyweightLog,
+  Catalog,
+  Checkin,
+  Crew,
+  Profile,
+  ProteinLog,
+  SetLog,
+  Workout,
+} from "@/lib/db/types";
 
 export type SyncFailure = "offline" | "signed_out" | "rejected";
 
@@ -20,21 +29,31 @@ export type Snapshot = {
   workout_checkins: Checkin[];
   set_logs: SetLog[];
   bodyweight_logs: BodyweightLog[];
+  protein_logs: ProteinLog[];
+  protein_target: number | null;
 };
 
-type RowTable = Exclude<SyncedTable, "profiles">;
+type RowTable = Exclude<SyncedTable, "profiles" | "protein_targets">;
 
 /** The Supabase side of sync. Methods throw SyncError. */
 export interface Remote {
   upsert(table: RowTable, rows: object[]): Promise<void>;
   remove(table: RowTable, ids: string[]): Promise<void>;
-  updateProfile(patch: Pick<Profile, "active_split_id" | "split_started_on">): Promise<void>;
+  updateProfile(patch: Profile): Promise<void>;
+  saveProteinTarget(grams: number): Promise<void>;
   pull(): Promise<Snapshot>;
+  pullCrew(): Promise<Omit<Crew, "loadedAt">>;
 }
 
 // Parents before children: a set can't be saved before its workout exists.
-const PUT_ORDER: RowTable[] = ["workouts", "workout_checkins", "set_logs", "bodyweight_logs"];
-const DELETE_ORDER: RowTable[] = ["set_logs", "workout_checkins", "workouts"];
+const PUT_ORDER: RowTable[] = [
+  "workouts",
+  "workout_checkins",
+  "set_logs",
+  "bodyweight_logs",
+  "protein_logs",
+];
+const DELETE_ORDER: RowTable[] = ["set_logs", "workout_checkins", "workouts", "protein_logs"];
 const BATCH = 100;
 
 export async function push(db: LocalDb, remote: Remote): Promise<void> {
@@ -80,8 +99,12 @@ export async function push(db: LocalDb, remote: Remote): Promise<void> {
   await send(pick("profiles", "put"), async () => {
     const profile = await db.getMeta("profile");
     if (!profile) return;
-    const { active_split_id, split_started_on } = profile;
-    await remote.updateProfile({ active_split_id, split_started_on });
+    const { display_name, active_split_id, split_started_on } = profile;
+    await remote.updateProfile({ display_name, active_split_id, split_started_on });
+  });
+  await send(pick("protein_targets", "put"), async () => {
+    const target = await db.getMeta("proteinTarget");
+    if (target !== undefined) await remote.saveProteinTarget(target);
   });
 
   if (rejected) throw rejected;
@@ -107,6 +130,7 @@ export async function pull(db: LocalDb, remote: Remote): Promise<void> {
       db.workout_checkins,
       db.set_logs,
       db.bodyweight_logs,
+      db.protein_logs,
       db.outbox,
     ],
     async () => {
@@ -125,6 +149,12 @@ export async function pull(db: LocalDb, remote: Remote): Promise<void> {
       await db.bodyweight_logs.bulkPut(
         snapshot.bodyweight_logs.filter((b) => !waiting.has(`bodyweight_logs:${b.logged_on}`)),
       );
+      await db.protein_logs.bulkPut(
+        snapshot.protein_logs.filter((p) => !waiting.has(`protein_logs:${p.id}`)),
+      );
+      if (snapshot.protein_target !== null && !waiting.has("protein_targets:me")) {
+        await db.setMeta("proteinTarget", snapshot.protein_target);
+      }
     },
   );
 }
@@ -160,6 +190,17 @@ export class SyncRunner {
       this.running = null;
     });
     return this.running;
+  };
+
+  /** Kept apart from sync, so a crew problem never looks like unsaved sets. */
+  refreshCrew = async (): Promise<SyncFailure | null> => {
+    try {
+      const crew = await this.remote.pullCrew();
+      await this.db.setMeta("crew", { ...crew, loadedAt: Date.now() });
+      return null;
+    } catch (error) {
+      return error instanceof SyncError ? error.kind : "rejected";
+    }
   };
 
   private async loop() {

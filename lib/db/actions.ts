@@ -1,3 +1,4 @@
+import { clampTarget, timeOrderedId } from "@/lib/food";
 import { workingWeight, type PastSession } from "@/lib/progression";
 import { swapInPlan } from "@/lib/workout/plan";
 import type { LocalDb } from "./local";
@@ -268,6 +269,45 @@ export async function logBodyweight(db: LocalDb, date: string, weight: number): 
   await db.transaction("rw", [db.bodyweight_logs, db.outbox], async () => {
     await db.bodyweight_logs.put({ logged_on: date, weight_lb: weight });
     await db.queue("bodyweight_logs", date);
+  });
+}
+
+export async function setDisplayName(db: LocalDb, name: string): Promise<void> {
+  await db.transaction("rw", [db.meta, db.outbox], async () => {
+    const profile = await db.getMeta("profile");
+    if (!profile || !name.trim()) return;
+    await db.setMeta("profile", { ...profile, display_name: name.trim() });
+    await db.queue("profiles", "me");
+  });
+}
+
+type ProteinInput = { meal: string | null; protein_g: number };
+
+export async function logProtein(db: LocalDb, date: string, input: ProteinInput): Promise<void> {
+  await db.transaction("rw", [db.protein_logs, db.outbox], async () => {
+    const id = timeOrderedId();
+    await db.protein_logs.add({ id, logged_on: date, ...input });
+    await db.queue("protein_logs", id);
+  });
+}
+
+export async function updateProtein(db: LocalDb, id: string, input: ProteinInput): Promise<void> {
+  await db.transaction("rw", [db.protein_logs, db.outbox], async () => {
+    if (await db.protein_logs.update(id, input)) await db.queue("protein_logs", id);
+  });
+}
+
+export async function deleteProtein(db: LocalDb, id: string): Promise<void> {
+  await db.transaction("rw", [db.protein_logs, db.outbox], async () => {
+    await db.protein_logs.delete(id);
+    await db.queue("protein_logs", id, "delete");
+  });
+}
+
+export async function setProteinTarget(db: LocalDb, grams: number): Promise<void> {
+  await db.transaction("rw", [db.meta, db.outbox], async () => {
+    await db.setMeta("proteinTarget", clampTarget(grams));
+    await db.queue("protein_targets", "me");
   });
 }
 

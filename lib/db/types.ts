@@ -89,3 +89,21 @@ export type SetLog = {
   note: string | null;
   logged_at: string;
 };
+export type ProteinLog = {
+  id: string;
+  /** The user's local date. */
+  logged_on: string;
+  meal: string | null;
+  protein_g: number;
+};
+
+/** What a crew member shares: lifts only, never check-ins, bodyweight or food. */
+export type CrewMember = {
+  id: string;
+  display_name: string;
+  active_split_id: number | null;
+  workouts: Workout[];
+  sets: SetLog[];
+};
+/** The last copy loaded, so the Crew tab still opens offline. */
+export type Crew = { linked: boolean; members: CrewMember[]; loadedAt: number };

@@ -5,8 +5,8 @@
 Phone-first PWA: open it at the gym, see today's workout, log sets in a couple of taps, get told
 what weight to use next.
 
-**Current milestone: 4 (typed logging).** Built, waiting on the user's phone test. Don't start
-Milestone 5 without the user's go-ahead.
+**Current milestone: 5 (food and crew).** Built, waiting on the user's phone test. Don't start
+Milestone 6 without the user's go-ahead.
 
 ## Commands
 
@@ -26,7 +26,7 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
 - `public/sw.js` caches only the app shell, and swaps in a new version once all its files are saved.
   An update shows up the second time the app is opened.
 - Every change goes through `lib/db/actions.ts`, which saves to Dexie and queues it in `outbox` in one
-  transaction. `lib/sync/engine.ts` sends workouts, then check-ins, then sets, as upserts.
+  transaction. `lib/sync/engine.ts` sends workouts, then check-ins, then sets, then the rest, as upserts.
 - Local databases are per user. Never push one user's rows into another account.
 
 ## Weight suggestions and progress
@@ -48,6 +48,16 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   is left blank.
 - `set_logs.note` is visible to the crew.
 - Add new phrases to `lib/logging/phrases.test.ts`.
+
+## Food and crew
+
+- Protein only, no calorie tracking. The target lives in `protein_targets`, not `profiles`, because
+  the crew can read profiles. Never use `profiles.protein_target_g`.
+- `protein_logs` ids are time-ordered (`timeOrderedId`), since the table has no time column.
+- The Crew tab reads only profiles, workouts and sets, and keeps the last copy in `meta.crew`.
+- `lib/crew.ts` works out the shared streak: weeks run Monday to Sunday, two workouts in a day are one
+  day, each week uses the split trained that week, and the current week can't break the streak.
+- Never reward training past the split's minimum.
 
 ## Hard rules
 

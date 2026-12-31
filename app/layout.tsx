@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Work_Sans } from "next/font/google";
+import { Inter_Tight } from "next/font/google";
 import "./globals.css";
 
 // Served from our own site and preloaded, so the service worker saves it for offline.
-const work = Work_Sans({ subsets: ["latin"], variable: "--font-work" });
+const inter = Inter_Tight({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Workout",
@@ -16,12 +16,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#17171c",
+  themeColor: "#060607",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${work.variable} antialiased`}>
+    <html lang="en" className={`${inter.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );

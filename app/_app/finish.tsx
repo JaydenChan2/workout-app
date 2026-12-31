@@ -9,7 +9,7 @@ import { BodyMap } from "./body-map";
 import { MuscleKey } from "./muscle-sheet";
 import { PainAdvice } from "./pain-advice";
 import { useSession } from "./session";
-import { BackLink, Icon, Scale } from "./ui";
+import { BackLink, Icon, Ring, Scale } from "./ui";
 import { setsFor, useActiveWorkout } from "./workout";
 
 export function FinishScreen() {
@@ -26,6 +26,7 @@ export function FinishScreen() {
   const unfinished = (workout.plan ?? []).filter(
     (item) => !isDone(item, setsFor(sets, item.exercise_id).length),
   ).length;
+  const planned = Math.max(1, (workout.plan ?? []).reduce((sum, item) => sum + item.sets, 0));
   const trained = catalog.exercises.filter((e) => sets.some((set) => set.exercise_id === e.id));
   const worked = targetsOf(trained);
   const last = Math.max(...sets.map((set) => Date.parse(set.logged_at)));
@@ -67,13 +68,12 @@ export function FinishScreen() {
   }
 
   return (
-    <main className="screen pb-0">
+    <main className="screen aura pb-0">
       {back}
       <div className="relative -mt-4 flex flex-col items-center pt-10 text-center">
-        <div aria-hidden className="rays absolute top-0 size-44" />
-        <span className="relative flex size-24 items-center justify-center rounded-full bg-accent">
+        <Ring value={sets.length / planned} className="size-32">
           <Icon name="check" className="size-14" />
-        </span>
+        </Ring>
         <h1 className="relative mt-7 title">{unfinished ? "Finish workout" : "Training complete!"}</h1>
         {unfinished > 0 && (
           <p className="mt-1 text-lg text-muted">
@@ -117,7 +117,7 @@ export function FinishScreen() {
       {painNote.trim() && (
         <PainAdvice className="card mt-4" />
       )}
-      <div className="sticky bottom-0 mt-auto bg-bg pt-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <div className="dock bottom-0 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <button
           type="button"
           onClick={() => void leave(finishWorkout(db, workout.id, { effort, painNote }))}

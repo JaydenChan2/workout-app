@@ -42,7 +42,7 @@ export function CoachScreen() {
   const older = reviews.filter((row) => row !== current);
 
   return (
-    <main className="screen gap-4 pb-(--tabs-space)">
+    <main className="screen aura gap-4 pb-(--tabs-space)">
       <div>
         <div className="flex items-center justify-between gap-4">
           <BackLink to="progress">Progress</BackLink>

@@ -198,7 +198,7 @@ function ActiveWorkout({
       </div>
       <div className="mt-2 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="title text-[1.75rem] text-balance">{exercise.name}</h1>
+          <h1 className="title text-[1.875rem] text-balance">{exercise.name}</h1>
           <p className="mt-1 text-muted">
             {item.sets} {item.sets === 1 ? "set" : "sets"} of {formatReps(item.rep_min, item.rep_max)}{" "}
             reps, rest {formatClock(item.rest_seconds)}
@@ -208,7 +208,7 @@ function ActiveWorkout({
           type="button"
           aria-label={`Muscles worked by ${exercise.name}`}
           onClick={() => setShowing(true)}
-          className="shrink-0 touch-manipulation rounded-2xl bg-surface p-1.5"
+          className="shrink-0 touch-manipulation rounded-2xl panel p-1.5"
         >
           <MuscleThumb targets={targetsOf([exercise])} className="size-18" />
         </button>
@@ -298,11 +298,11 @@ function ActiveWorkout({
                       setRatingId(null);
                       setListing(false);
                     }}
-                    className="btn quiet justify-between gap-4 py-2 text-left aria-[current]:text-accent"
+                    className="btn quiet justify-between gap-4 py-2 text-left aria-[current]:bg-text aria-[current]:text-bg"
                   >
                     {catalog.exercises.find((e) => e.id === planItem.exercise_id)?.name}
-                    <span className="flex shrink-0 items-center gap-1 text-base font-normal text-muted tabular-nums">
-                      {isDone(planItem, count) && <Icon name="check" className="size-5 text-accent" />}
+                    <span className="flex shrink-0 items-center gap-1 text-base font-normal opacity-75 tabular-nums">
+                      {isDone(planItem, count) && <Icon name="check" className="size-5" />}
                       {count} of {planItem.sets}
                     </span>
                   </button>
@@ -539,14 +539,14 @@ function RatePanel({ onRate }: { onRate: (rir: number | null) => void }) {
             key={rir}
             type="button"
             onClick={() => onRate(rir)}
-            className="min-h-20 touch-manipulation rounded-xl text-2xl font-bold primary"
+            className="quiet min-h-20 touch-manipulation rounded-xl text-2xl font-medium"
           >
             {rir === 4 ? "4+" : rir}
           </button>
         ))}
       </div>
       {/* Sits where "Log set" was, so an accidental double tap only skips the rating. */}
-      <button type="button" onClick={() => onRate(null)} className="btn mt-4 min-h-18 quiet">
+      <button type="button" onClick={() => onRate(null)} className="btn mt-4 min-h-18 text-muted">
         Skip
       </button>
     </div>

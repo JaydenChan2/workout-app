@@ -33,7 +33,7 @@ export function SplitsScreen() {
   }
 
   return (
-    <main className="screen pb-(--tabs-space)">
+    <main className="screen aura pb-(--tabs-space)">
       <BackLink to="settings">Settings</BackLink>
       <h1 className="mt-2 title">Splits</h1>
       <p className="mt-2 text-lg text-muted">

@@ -2,8 +2,8 @@
 import sharp from "sharp";
 
 const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#0b0c0e"/>
-  <g fill="#ff7a1a">
+  <rect width="512" height="512" fill="#060607"/>
+  <g fill="#ffffff">
     <rect x="96" y="238" width="320" height="36" rx="10"/>
     <rect x="146" y="152" width="48" height="208" rx="14"/>
     <rect x="318" y="152" width="48" height="208" rx="14"/>

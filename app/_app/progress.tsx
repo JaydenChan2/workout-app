@@ -27,7 +27,7 @@ export function ProgressScreen() {
   if (!history) return null;
   const { lifts, sets, now, bodyweight, lighterWeek } = history;
   return (
-    <main className="screen gap-4 pb-(--tabs-space)">
+    <main className="screen aura gap-4 pb-(--tabs-space)">
       <div className="flex min-h-12 items-center justify-between gap-4">
         <h1 className="title">Progress</h1>
         <SyncBadge />

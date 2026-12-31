@@ -52,7 +52,7 @@ export function CrewScreen() {
   const mine = person(profile.active_split_id, data.workouts, data.sets);
 
   return (
-    <main className="screen gap-4 pb-(--tabs-space)">
+    <main className="screen aura gap-4 pb-(--tabs-space)">
       <div className="flex min-h-12 items-center justify-between gap-4">
         <h1 className="title">Crew</h1>
         <button

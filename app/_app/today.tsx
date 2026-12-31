@@ -12,7 +12,7 @@ import { BodyMap, MuscleThumb } from "./body-map";
 import { go, useToday } from "./hooks";
 import { MuscleKey, MuscleSheet } from "./muscle-sheet";
 import { useSession } from "./session";
-import { Icon, Scale, Segments, Sheet, SyncBadge, Tiles } from "./ui";
+import { Icon, Ring, Scale, Segments, Sheet, SyncBadge, Tiles } from "./ui";
 import { WeekStats } from "./week-stats";
 import { WeekStrip } from "./week-strip";
 
@@ -83,18 +83,20 @@ function ResumeCard({ workout }: { workout: Workout }) {
   // Extra sets on one exercise don't stand in for another's.
   const finished = plan.reduce((sum, item) => sum + Math.min(item.sets, logged(item)), 0);
   return (
-    <main className="screen pb-(--tabs-space)">
+    <main className="screen aura pb-(--tabs-space)">
       <Header />
-      <section className="card mt-5 pb-2" aria-label="Workout in progress">
-        <h2 className="text-[1.75rem] leading-tight font-bold tracking-tight">{day?.name ?? "Workout"}</h2>
-        <p className="mt-1 flex justify-between gap-4 text-muted tabular-nums">
-          <span>Started {started}</span>
-          <span>
-            {finished} of {total} sets
-          </span>
-        </p>
-        <div aria-hidden className="mt-4 h-1 overflow-hidden rounded-full bg-raised">
-          <div className="h-full bg-accent" style={{ width: `${total ? (finished / total) * 100 : 0}%` }} />
+      <section className="card sheen mt-5 pb-2" aria-label="Workout in progress">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-[2rem] leading-tight tracking-tight">{day?.name ?? "Workout"}</h2>
+            <p className="mt-1 text-muted">Started {started}</p>
+          </div>
+          <Ring value={total ? finished / total : 0} className="size-24">
+            <p className="text-center text-sm leading-tight text-muted">
+              <span className="numeral block text-3xl text-text">{finished}</span>
+              of {total} sets
+            </p>
+          </Ring>
         </div>
         <ul className="mt-2 divide-y divide-line/20">
           {plan.map((item) => {
@@ -113,7 +115,7 @@ function ResumeCard({ workout }: { workout: Workout }) {
           })}
         </ul>
       </section>
-      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] mt-auto bg-bg pt-4 pb-3">
+      <div className="dock bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] pb-3">
         <button
           type="button"
           onClick={() => go("workout")}
@@ -130,12 +132,11 @@ function Header() {
   useToday(); // Redraws at midnight.
   return (
     <header>
-      <div className="flex min-h-12 items-center justify-between gap-4">
-        <h1 className="title">Today</h1>
-        <p className="text-muted">
-          {new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
-        </p>
-      </div>
+      <p className="font-medium">
+        <span aria-hidden>✦</span>{" "}
+        {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+      </p>
+      <h1 className="title mt-1">Today</h1>
       <SyncBadge />
     </header>
   );
@@ -177,7 +178,7 @@ function DayView({
   const targets = targetsOf(exercisesOf(plan));
 
   return (
-    <main className="screen pb-(--tabs-space)">
+    <main className="screen aura pb-(--tabs-space)">
       <Header />
       <div className="mt-5">
         <Segments
@@ -196,11 +197,11 @@ function DayView({
       ) : (
         <>
           {history?.lighterWeek && <LighterWeekNote exerciseIds={history.lighterWeek} />}
-          <section className="card relative overflow-hidden" aria-label="Today's workout">
+          <section className="card sheen" aria-label="Today's workout">
             <p className="tag">{splitName}</p>
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0 pt-4">
-                <h2 className="text-[1.75rem] leading-tight font-bold tracking-tight">{day.name}</h2>
+                <h2 className="text-[2rem] leading-tight tracking-tight">{day.name}</h2>
                 {day.is_optional && <p className="mt-1 text-muted">Optional day</p>}
               </div>
               <BodyMap targets={targets} className="-mt-6 h-40 shrink-0" />
@@ -240,7 +241,7 @@ function DayView({
                   <button
                     type="button"
                     onClick={() => setShowing(exercise)}
-                    className="flex w-full touch-manipulation items-center justify-between gap-4 rounded-2xl bg-surface py-2.5 pr-2.5 pl-4 text-left"
+                    className="flex w-full touch-manipulation items-center justify-between gap-4 rounded-2xl panel py-2.5 pr-2.5 pl-4 text-left"
                   >
                     <span className="min-w-0">
                       <span className="block text-lg leading-snug font-semibold">{exercise.name}</span>
@@ -265,7 +266,7 @@ function DayView({
               type="button"
               aria-pressed={lighter}
               onClick={() => setLighter(!lighter)}
-              className="btn mt-3 quiet aria-pressed:border-accent aria-pressed:text-accent"
+              className="btn mt-3 quiet aria-pressed:bg-text aria-pressed:text-bg"
             >
               {lighter ? "One fewer set is on" : "Do one fewer set"}
             </button>
@@ -275,7 +276,7 @@ function DayView({
         </>
       )}
 
-      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] mt-auto bg-bg pt-4 pb-3">
+      <div className="dock bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] pb-3">
         <button type="button" onClick={start} className="btn min-h-18 text-xl primary">
           Start workout
         </button>
@@ -293,10 +294,10 @@ function DayView({
                     setPickedId(d.id);
                     setPicking(false);
                   }}
-                  className={`btn quiet justify-between ${d.id === day.id ? "text-accent" : ""}`}
+                  className={`btn justify-between ${d.id === day.id ? "bg-text text-bg" : "quiet"}`}
                 >
                   {d.name}
-                  <span className="text-base font-normal text-muted">
+                  <span className="text-base font-normal opacity-70">
                     {d.id === next.id ? "Next up" : d.is_optional ? "Optional" : ""}
                   </span>
                 </button>

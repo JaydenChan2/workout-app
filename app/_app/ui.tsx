@@ -64,7 +64,7 @@ export function Tiles({ items }: { items: { icon: keyof typeof ICONS; text: stri
   return (
     <ul className="grid grid-cols-3 gap-2.5">
       {items.map(({ icon, text }) => (
-        <li key={text} className="flex min-h-22 flex-col items-center justify-center gap-2 rounded-2xl bg-surface px-1 text-center font-medium">
+        <li key={text} className="flex min-h-22 flex-col items-center justify-center gap-2 rounded-2xl panel px-1 text-center font-medium">
           <Icon name={icon} className="size-6 text-muted" />
           {text}
         </li>
@@ -98,6 +98,33 @@ export function Segments<T extends string>({
           {option.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** A glowing ring that fills clockwise. */
+export function Ring({ value, className, children }: { value: number; className: string; children: ReactNode }) {
+  const length = 2 * Math.PI * 45;
+  return (
+    <div className={`relative flex shrink-0 items-center justify-center ${className}`}>
+      <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 overflow-visible">
+        <circle cx="50" cy="50" r="45" className="fill-bg stroke-raised" strokeWidth="3" />
+        {value > 0 && (
+          <circle
+            cx="50"
+            cy="50"
+            r="45"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray={`${Math.min(1, value) * length} ${length}`}
+            transform="rotate(-90 50 50)"
+            style={{ filter: "drop-shadow(0 0 5px rgb(255 255 255 / 0.65))" }}
+          />
+        )}
+      </svg>
+      <div className="relative">{children}</div>
     </div>
   );
 }

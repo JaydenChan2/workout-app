@@ -81,10 +81,12 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
 
 ## Look and navigation
 
-- Modelled on the PowerPeak Dribbble design the user picked: charcoal page, near-black cards, Work Sans.
-  Never use its logo, photos or illustrations.
-- The main button is white (`primary`), and so is a selected choice. Other buttons use `quiet`. Orange is
-  for progress, muscles and the bar back to a workout.
+- Modelled on the black and silver "Quant assistant" design the user picked. Never use its logo or images.
+- No colour except `danger`: `accent` is white, for the main button (`primary`), a selected choice, progress
+  and worked muscles. Other buttons use `quiet`. Since plain text is white too, show a selected row with a
+  white background, not `text-accent`.
+- `title` is thin and fades from grey. `card` has a hairline edge, `sheen` marks a screen's main card, and
+  `Ring` shows progress. All of it is Inter Tight.
 - `lib/muscles.ts` says what each exercise works. Add new exercises there, or they fall back to their
   muscle group. `body-map.tsx` is our own drawing. Always name the muscles in words beside it.
 - `app.tsx` has the tab bar and the bar that leads back to a workout in progress. Pages with tabs end

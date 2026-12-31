@@ -44,7 +44,7 @@ function Choices({ picks, onSwap }: { picks: Pick[]; onSwap: (id: number) => Pro
         <li key={exercise.id}>
           <button
             type="button"
-            className="btn justify-start border border-line py-2 text-left"
+            className="btn justify-start quiet py-2 text-left"
             onClick={() => void onSwap(exercise.id)}
           >
             <span className="min-w-0">
@@ -134,7 +134,7 @@ function SomethingElse({
       <button
         type="submit"
         disabled={!request.trim() || loading}
-        className="btn mt-3 border border-line"
+        className="btn mt-3 quiet"
       >
         {loading ? "Looking…" : "Find a swap"}
       </button>

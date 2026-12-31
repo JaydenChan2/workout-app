@@ -3,6 +3,8 @@
 @theme {
   --color-bg: #0b0c0e;
   --color-surface: #191b1f;
+  /* Buttons and tracks that sit on a surface. */
+  --color-raised: #2a2d34;
   --color-line: #6d737d;
   --color-text: #f5f6f7;
   --color-muted: #b3b8c0;
@@ -10,11 +12,19 @@
   --color-on-accent: #160a00;
   --color-danger: #ff9d9d;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-display: var(--font-barlow), "Arial Narrow", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 :root {
   color-scheme: dark;
+  --tabs-h: 4.25rem;
+  /* Room under a page for the tab bar. Taller while the resume bar is showing. */
+  --tabs-space: calc(env(safe-area-inset-bottom) + var(--tabs-h) + 2rem);
+}
+
+.has-resume {
+  --tabs-space: calc(env(safe-area-inset-bottom) + var(--tabs-h) + 6.5rem);
 }
 
 body {
@@ -56,10 +66,38 @@ body {
   }
 }
 
+/* Condensed and heavy, like the lettering on a plate. For names and numbers, not sentences. */
+@utility title {
+  font-family: var(--font-display);
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 0.95;
+}
+@utility heading {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+@utility numeral {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Every button that isn't the main action. */
+@utility quiet {
+  background: var(--color-raised);
+  &:active {
+    background: var(--color-line);
+  }
+}
+
 @utility card {
-  border-radius: 0.875rem;
+  border-radius: 1.25rem;
   background: var(--color-surface);
-  padding: 1rem;
+  padding: 1.25rem;
 }
 
 /* A sheet that slides over the bottom of the screen, within thumb reach. */
@@ -72,7 +110,7 @@ body {
   max-height: 85dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: 1.25rem 1.25rem 0 0;
+  border-radius: 1.75rem 1.75rem 0 0;
   background: var(--color-surface);
   color: var(--color-text);
   padding: 1.25rem 1.25rem calc(env(safe-area-inset-bottom) + 1.25rem);
@@ -84,6 +122,27 @@ body {
 /* Unlayered so it always wins over the bottom position above. */
 .sheet-top {
   inset: 0 0 auto;
-  border-radius: 0 0 1.25rem 1.25rem;
+  border-radius: 0 0 1.75rem 1.75rem;
   padding: calc(env(safe-area-inset-top) + 1.25rem) 1.25rem 1.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .sheet-top[open] {
+    animation-name: sheet-down;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(3rem);
+    opacity: 0;
+  }
+}
+@keyframes sheet-down {
+  from {
+    transform: translateY(-3rem);
+    opacity: 0;
+  }
 }

@@ -137,7 +137,7 @@ export function ConfirmSheet({
         ))}
       </div>
       <div className="mt-6 flex flex-col gap-3">
-        <button type="button" onClick={onBack} className="btn border border-line">
+        <button type="button" onClick={onBack} className="btn quiet">
           {backLabel}
         </button>
         <button

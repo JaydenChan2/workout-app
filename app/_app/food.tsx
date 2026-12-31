@@ -55,9 +55,9 @@ export function FoodScreen() {
   }
 
   return (
-    <main className="screen gap-4 pb-28">
+    <main className="screen gap-4 pb-(--tabs-space)">
       <div className="flex min-h-12 items-center justify-between gap-4">
-        <h1 className="text-4xl font-bold">Food</h1>
+        <h1 className="title">Food</h1>
         <SyncBadge />
       </div>
 
@@ -69,20 +69,20 @@ export function FoodScreen() {
       >
         <div className="flex items-end justify-between gap-4">
           <p role="status" className="text-xl">
-            <span className="text-6xl font-bold tabular-nums">{total}</span>{" "}
+            <span className="numeral text-7xl">{total}</span>{" "}
             {target === null ? "g protein today" : `of ${target} g protein`}
           </p>
           <button
             type="button"
             onClick={() => setChangingTarget(true)}
-            className="min-h-12 shrink-0 rounded-xl border border-line px-4 font-semibold"
+            className="min-h-12 shrink-0 rounded-xl quiet px-4 font-semibold"
           >
             {target === null ? "Set target" : "Target"}
           </button>
         </div>
         {target !== null && (
           <>
-            <div aria-hidden className="mt-2 h-3 overflow-hidden rounded-full bg-surface">
+            <div aria-hidden className="mt-2 h-4 overflow-hidden rounded-full bg-raised">
               <div
                 className="h-full bg-accent"
                 style={{ width: `${Math.min(100, (total / target) * 100)}%` }}
@@ -111,7 +111,7 @@ export function FoodScreen() {
 
       {eaten.length > 0 && (
         <section className="card" aria-label="Today">
-          <h2 className="text-xl font-bold">Today</h2>
+          <h2 className="heading">Today</h2>
           <ul className="mt-1 divide-y divide-line/40">
             {eaten.map((log) => (
               <li key={log.id}>
@@ -161,7 +161,7 @@ function MealList({
 }) {
   return (
     <section className="card" aria-label={title}>
-      <h2 className="text-xl font-bold">{title}</h2>
+      <h2 className="heading">{title}</h2>
       {hint && <p className="text-muted">{hint}</p>}
       <ul className="mt-1 divide-y divide-line/40">
         {meals.map(({ meal, protein_g }) => (
@@ -217,7 +217,7 @@ function AddForm({ onAdd }: { onAdd: (meal: string | null, grams: number) => Pro
           onChange={(event) => setMeal(event.target.value)}
           className={field}
         />
-        <button type="submit" className="min-h-14 rounded-xl border border-line px-5 text-lg font-bold">
+        <button type="submit" className="min-h-14 rounded-xl quiet px-5 text-lg font-bold">
           Add
         </button>
       </div>

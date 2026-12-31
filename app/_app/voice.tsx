@@ -112,7 +112,7 @@ export function VoiceSheets({
               voice.close();
               onType(heard?.transcript ?? "");
             }}
-            className="btn border border-line"
+            className="btn quiet"
           >
             Type it instead
           </button>
@@ -161,7 +161,7 @@ function Elapsed({ startedAt }: { startedAt: number | null }) {
   const now = useNow(startedAt !== null);
   const seconds = startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
   return (
-    <p className="text-6xl font-bold tabular-nums">
+    <p className="numeral text-7xl">
       {Math.min(MAX_CLIP_SECONDS, seconds)}
       <span className="text-2xl text-muted"> / {MAX_CLIP_SECONDS} s</span>
     </p>

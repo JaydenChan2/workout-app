@@ -35,7 +35,7 @@ export function LighterWeekNote({ exerciseIds }: { exerciseIds: number[] }) {
     names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.join(", ");
   return (
     <section className="card my-4" aria-label="Lighter week">
-      <h2 className="text-xl font-bold">Consider a lighter week</h2>
+      <h2 className="heading">Consider a lighter week</h2>
       <p className="mt-1 text-lg">
         Your sessions have been hard and these haven&apos;t improved in 3 sessions: {list}. Try about
         10% less weight and one fewer set per exercise for a week.

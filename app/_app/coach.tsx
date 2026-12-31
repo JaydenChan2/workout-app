@@ -18,7 +18,7 @@ import { localDate } from "@/lib/workout/format";
 import { formatDay } from "./line-chart";
 import { PainAdvice } from "./pain-advice";
 import { useSession } from "./session";
-import { SyncBadge } from "./ui";
+import { BackLink, SyncBadge } from "./ui";
 
 export function CoachScreen() {
   const { db, catalog, profile } = useSession();
@@ -42,22 +42,20 @@ export function CoachScreen() {
   const older = reviews.filter((row) => row !== current);
 
   return (
-    <main className="screen gap-4 pb-28">
+    <main className="screen gap-4 pb-(--tabs-space)">
       <div>
         <div className="flex items-center justify-between gap-4">
-          <a href="#progress" className="-ml-2 flex min-h-12 items-center px-2 font-semibold text-muted">
-            Progress
-          </a>
+          <BackLink to="progress">Progress</BackLink>
           <SyncBadge />
         </div>
-        <h1 className="text-4xl font-bold">Coach</h1>
+        <h1 className="title">Coach</h1>
         <p className="mt-2 text-muted">
           Uses Google&apos;s AI. It gets your training and protein numbers, never your name,
           bodyweight or notes. It can be wrong, and it can&apos;t change your plan.
         </p>
       </div>
       <section className="card" aria-label="Weekly review">
-        <h2 className="text-xl font-bold">Week of {formatDay(week)}</h2>
+        <h2 className="heading">Week of {formatDay(week)}</h2>
         {current ? (
           <ReviewText review={current.review} />
         ) : (
@@ -67,7 +65,7 @@ export function CoachScreen() {
       <Ask data={data} />
       {older.length > 0 && (
         <section className="card" aria-label="Older reviews">
-          <h2 className="text-xl font-bold">Older reviews</h2>
+          <h2 className="heading">Older reviews</h2>
           <div className="mt-1 divide-y divide-line/40">
             {older.map((row) => (
               <details key={row.week_start}>
@@ -248,7 +246,7 @@ function Ask({ data }: { data: CoachData }) {
 
   return (
     <section className="card" aria-label="Ask your data">
-      <h2 className="text-xl font-bold">Ask your data</h2>
+      <h2 className="heading">Ask your data</h2>
       {missing > 0 ? (
         <p className="mt-1 text-lg text-muted">
           There isn&apos;t enough to go on yet. Finish {missing} more{" "}
@@ -275,7 +273,7 @@ function Ask({ data }: { data: CoachData }) {
           <button
             type="submit"
             disabled={!question.trim() || loading}
-            className="btn mt-3 border border-line"
+            className="btn mt-3 quiet"
           >
             {loading ? "Thinking…" : "Ask"}
           </button>

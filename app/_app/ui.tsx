@@ -2,7 +2,60 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { parseNumber } from "@/lib/workout/format";
+import type { Route } from "./hooks";
 import { usePendingCount, useSyncStatus } from "./session";
+
+const ICONS = {
+  today: "M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11",
+  progress: "M4 19V5M4 19h16M8 14l4-4 3 3 5-6",
+  food: "M7 3v7a2.5 2.5 0 0 1-5 0V3M4.5 3v18M17 13V3c-3 1-4 4-4 7.5V13h4Zm0 0v8",
+  crew: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8",
+  settings: "M4 7h9M19 7h1M4 17h1M11 17h9M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
+  back: "M15 5l-7 7 7 7",
+  next: "M9 5l7 7-7 7",
+  down: "M5 9l7 7 7-7",
+  check: "M5 12.5l4.5 4.5L19 7",
+} as const;
+
+export function Icon({ name, className = "size-6" }: { name: keyof typeof ICONS; className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className={`shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+export function BackLink({ to, children }: { to: Route; children: ReactNode }) {
+  return (
+    <a
+      href={`#${to}`}
+      className="-ml-2 flex min-h-12 w-fit items-center gap-1 pr-3 font-semibold text-muted"
+    >
+      <Icon name="back" />
+      {children}
+    </a>
+  );
+}
+
+/** One block per set or day. The number is always written beside it too. */
+export function Pips({ done, total }: { done: number; total: number }) {
+  return (
+    <span aria-hidden className="flex gap-1">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={`h-2.5 w-5 rounded-sm ${i < done ? "bg-accent" : "bg-raised"}`} />
+      ))}
+    </span>
+  );
+}
 
 export function SyncBadge() {
   const pending = usePendingCount();
@@ -63,7 +116,7 @@ export function Scale({
             type="button"
             aria-pressed={value === option}
             onClick={() => onChange(value === option ? null : option)}
-            className="min-h-13 touch-manipulation rounded-xl border border-line text-xl font-bold tabular-nums aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
+            className="min-h-13 touch-manipulation quiet rounded-xl text-xl font-bold tabular-nums aria-pressed:bg-accent aria-pressed:text-on-accent"
           >
             {format(option)}
           </button>
@@ -101,7 +154,7 @@ export function Stepper({
     onChange((value ?? 0) + (negative ? -by : by));
   };
   const button =
-    "min-h-16 touch-manipulation rounded-xl border border-line text-3xl font-bold active:bg-line";
+    "min-h-16 touch-manipulation quiet rounded-xl text-3xl font-bold";
   return (
     <div>
       <label htmlFor={id} className="block text-center font-semibold text-muted">
@@ -127,7 +180,7 @@ export function Stepper({
             onChange(number === null ? null : negative ? -number : number);
           }}
           onBlur={() => setTyping(null)}
-          className="min-h-16 w-full min-w-0 rounded-xl bg-transparent text-center text-5xl font-bold tabular-nums placeholder:text-2xl placeholder:font-semibold placeholder:text-muted"
+          className="min-h-16 w-full min-w-0 rounded-xl bg-transparent text-center numeral text-6xl placeholder:text-2xl placeholder:font-semibold placeholder:text-muted"
         />
         <button type="button" aria-label={`More: ${label}`} className={button} onClick={() => nudge(step)}>
           +
@@ -172,7 +225,7 @@ export function Sheet({
       className={top ? "sheet sheet-top" : "sheet"}
     >
       <div className="flex items-center justify-between gap-4">
-        <h2 id={id} className="text-2xl font-bold">
+        <h2 id={id} className="heading">
           {title}
         </h2>
         <button type="button" onClick={onClose} className="-mr-2 min-h-12 px-2 font-semibold text-muted">

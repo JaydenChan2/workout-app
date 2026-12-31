@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { setDisplayName } from "@/lib/db/actions";
 import { signOut, usePendingCount, useSession, useSyncStatus } from "./session";
-import { Sheet } from "./ui";
+import { Icon, Sheet } from "./ui";
 
 export function SettingsScreen() {
   const session = useSession();
@@ -35,24 +35,26 @@ export function SettingsScreen() {
               ? "Offline. Nothing waiting to sync."
               : "Everything is synced.";
 
-  const row = "flex min-h-16 items-center justify-between gap-4 border-b border-line/40 text-lg";
+  const row = "flex min-h-16 w-full items-center gap-3 text-left text-lg";
   return (
-    <main className="screen pb-28">
-      <h1 className="text-4xl font-bold">Settings</h1>
-      <div className="mt-6">
-        <button type="button" onClick={() => setNaming(true)} className={`${row} w-full text-left`}>
+    <main className="screen pb-(--tabs-space)">
+      <h1 className="title">Settings</h1>
+      <div className="card mt-6 divide-y divide-line/30 py-1">
+        <button type="button" onClick={() => setNaming(true)} className={row}>
           <span className="font-semibold">Name</span>
-          <span className="min-w-0 truncate text-muted">{profile.display_name}</span>
+          <span className="ml-auto min-w-0 truncate text-muted">{profile.display_name}</span>
+          <Icon name="next" className="size-5 text-muted" />
         </button>
         <a href="#splits" className={row}>
           <span className="font-semibold">Split</span>
-          <span className="text-muted">{split?.name ?? "Choose one"}</span>
+          <span className="ml-auto text-muted">{split?.name ?? "Choose one"}</span>
+          <Icon name="next" className="size-5 text-muted" />
         </a>
       </div>
-      <section className="mt-8" aria-label="Sync">
+      <section className="card mt-4" aria-label="Sync">
         <p className="text-lg text-muted">{syncText}</p>
         {status === "signed_out" ? (
-          <a href="/login" className="btn mt-3 border border-line">
+          <a href="/login" className="btn mt-3 quiet">
             Log in
           </a>
         ) : (
@@ -60,7 +62,7 @@ export function SettingsScreen() {
             type="button"
             disabled={status === "syncing"}
             onClick={() => void runner.run()}
-            className="btn mt-3 border border-line"
+            className="btn mt-3 quiet"
           >
             Sync now
           </button>
@@ -73,7 +75,7 @@ export function SettingsScreen() {
         <button
           type="button"
           onClick={() => (pending ? setConfirming(true) : void logOut())}
-          className="btn mt-2 border border-line"
+          className="btn mt-2 quiet"
         >
           Log out
         </button>

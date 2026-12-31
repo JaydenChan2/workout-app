@@ -15,7 +15,7 @@ import { formatWeight, localDate, parseNumber } from "@/lib/workout/format";
 import { LighterWeekNote, useHistory } from "./history";
 import { formatDay, NumbersTable, TrendChart } from "./line-chart";
 import { useSession } from "./session";
-import { SyncBadge } from "./ui";
+import { Icon, SyncBadge } from "./ui";
 
 const RECORDS_SHOWN = 5;
 const lb = (value: number) => `${Math.round(value * 10) / 10} lb`;
@@ -27,20 +27,18 @@ export function ProgressScreen() {
   if (!history) return null;
   const { lifts, sets, now, bodyweight, lighterWeek } = history;
   return (
-    <main className="screen gap-4 pb-28">
+    <main className="screen gap-4 pb-(--tabs-space)">
       <div className="flex min-h-12 items-center justify-between gap-4">
-        <h1 className="text-4xl font-bold">Progress</h1>
+        <h1 className="title">Progress</h1>
         <SyncBadge />
       </div>
       {lighterWeek && <LighterWeekNote exerciseIds={lighterWeek} />}
       <a href="#coach" className="card flex min-h-16 items-center justify-between gap-4">
         <span>
-          <span className="block text-xl font-bold">Coach</span>
+          <span className="heading block">Coach</span>
           <span className="text-muted">Review your week or ask a question</span>
         </span>
-        <span aria-hidden className="text-2xl text-muted">
-          ›
-        </span>
+        <Icon name="next" className="size-6 text-muted" />
       </a>
       {lifts.length === 0 ? (
         <p className="text-lg text-muted">
@@ -141,7 +139,7 @@ export function Records({
   const { catalog } = useSession();
   return (
     <section className="card">
-      <h2 className="text-xl font-bold break-words">{title}</h2>
+      <h2 className="heading break-words">{title}</h2>
       {records.length === 0 ? (
         <p className="mt-1 text-muted">{empty}</p>
       ) : (
@@ -173,7 +171,7 @@ function HardSets({ weeks }: { weeks: MuscleWeek[] }) {
   const most = Math.max(1, ...weeks.map((week) => week.thisWeek));
   return (
     <section className="card">
-      <h2 className="text-xl font-bold">Hard sets this week</h2>
+      <h2 className="heading">Hard sets this week</h2>
       <p className="text-muted">Sets with 3 or fewer reps left, since Monday.</p>
       {weeks.length === 0 ? (
         <p className="mt-3 text-lg">None yet.</p>
@@ -190,7 +188,7 @@ function HardSets({ weeks }: { weeks: MuscleWeek[] }) {
               </p>
               <div
                 aria-hidden
-                className="mt-1 h-2 rounded-r bg-accent"
+                className="mt-1 h-3 rounded-r bg-accent"
                 style={{ width: `${(week.thisWeek / most) * 100}%` }}
               />
             </li>
@@ -222,7 +220,7 @@ function Bodyweight({ logs }: { logs: BodyweightLog[] }) {
 
   return (
     <section className="card">
-      <h2 className="text-xl font-bold">Bodyweight</h2>
+      <h2 className="heading">Bodyweight</h2>
       <p className="text-muted">Optional, and only you see it.</p>
       <form
         className="mt-3 flex gap-2"

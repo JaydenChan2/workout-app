@@ -6,7 +6,7 @@ import { isDone } from "@/lib/workout/plan";
 import { go } from "./hooks";
 import { PainAdvice } from "./pain-advice";
 import { useSession } from "./session";
-import { Scale } from "./ui";
+import { BackLink, Scale } from "./ui";
 import { setsFor, useActiveWorkout } from "./workout";
 
 export function FinishScreen() {
@@ -30,16 +30,14 @@ export function FinishScreen() {
   };
 
   const back = (
-    <a href="#workout" className="-ml-2 flex min-h-12 w-fit items-center px-2 font-semibold text-muted">
-      Back to workout
-    </a>
+    <BackLink to="workout">Back to workout</BackLink>
   );
 
   if (sets.length === 0) {
     return (
       <main className="screen">
         {back}
-        <h1 className="mt-2 text-4xl font-bold">Nothing logged yet</h1>
+        <h1 className="mt-2 title">Nothing logged yet</h1>
         <p className="mt-3 text-lg text-muted">
           If you started this by mistake, discard it. Your next workout stays the same.
         </p>
@@ -57,7 +55,7 @@ export function FinishScreen() {
   return (
     <main className="screen">
       {back}
-      <h1 className="mt-2 text-4xl font-bold">Finish workout</h1>
+      <h1 className="mt-2 title">Finish workout</h1>
       <p className="mt-2 text-lg text-muted">
         {sets.length} {sets.length === 1 ? "set" : "sets"} logged.
         {unfinished > 0 &&

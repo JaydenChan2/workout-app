@@ -21,7 +21,7 @@ import { useSession } from "./session";
 import type { Saved } from "./confirm-sheet";
 import { SwapSheet } from "./swap-sheet";
 import { TypeSheet } from "./type-sheet";
-import { Scale, Sheet, Stepper, SyncBadge } from "./ui";
+import { BackLink, Icon, Scale, Sheet, Stepper, SyncBadge } from "./ui";
 import { useVoice, VoiceSheets } from "./voice";
 
 export function useActiveWorkout() {
@@ -64,6 +64,8 @@ function ActiveWorkout({
   const [ratingId, setRatingId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SetLog | null>(null);
   const [swapping, setSwapping] = useState(false);
+  const [listing, setListing] = useState(false);
+  const strip = useRef<HTMLElement>(null);
   /** The text the box opens with. Null while it's closed. */
   const [typing, setTyping] = useState<string | null>(null);
   // Follows an exercise by id, because saving typed sets can add one to the plan.
@@ -77,6 +79,13 @@ function ActiveWorkout({
     setJumpTo(null);
     setIndex(i);
   };
+  const itemId = item?.exercise_id;
+  useEffect(() => {
+    // Scrolls the strip only. scrollIntoView could move the whole page.
+    const nav = strip.current;
+    const button = nav?.querySelector<HTMLElement>("[aria-current]");
+    if (nav && button) nav.scrollLeft = button.offsetLeft - (nav.clientWidth - button.clientWidth) / 2;
+  }, [itemId]);
   const exercise = catalog.exercises.find((e) => e.id === item?.exercise_id);
   const voice = useVoice({
     today: catalog.exercises.filter((e) => plan.some((p) => p.exercise_id === e.id)),
@@ -113,18 +122,17 @@ function ActiveWorkout({
   return (
     <main className="screen pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-0">
       <header className="flex items-center justify-between gap-3">
-        <a href="#" className="-ml-2 flex min-h-12 items-center px-2 font-semibold text-muted">
-          Today
-        </a>
+        <BackLink to="">Today</BackLink>
         <SyncBadge />
-        <a href="#finish" className="-mr-2 flex min-h-12 items-center px-2 font-semibold">
+        <a href="#finish" className="quiet flex min-h-12 items-center rounded-xl px-4 font-semibold">
           Finish
         </a>
       </header>
 
-      <nav aria-label="Exercises" className="-mx-5 mt-1 flex gap-2 overflow-x-auto px-5 py-1">
+      <nav ref={strip} aria-label="Exercises" className="-mx-5 mt-2 flex overflow-x-auto px-4">
         {plan.map((planItem, i) => {
-          const complete = isDone(planItem, setsFor(sets, planItem.exercise_id).length);
+          const count = setsFor(sets, planItem.exercise_id).length;
+          const complete = isDone(planItem, count);
           const name = catalog.exercises.find((e) => e.id === planItem.exercise_id)?.name;
           return (
             <button
@@ -136,26 +144,40 @@ function ActiveWorkout({
                 show(i);
                 setRatingId(null);
               }}
-              className={`size-12 shrink-0 rounded-xl border-2 text-lg font-bold tabular-nums ${
-                planItem === item ? "border-accent" : "border-transparent bg-surface"
-              } ${complete ? "text-accent" : "text-text"}`}
+              className="numeral flex h-14 min-w-12 flex-1 flex-col items-center justify-center gap-1.5 px-1 text-2xl text-muted aria-[current]:text-text"
             >
-              {complete ? "✓" : i + 1}
+              {complete ? <Icon name="check" className="size-6 text-accent" /> : i + 1}
+              {/* Fills up as sets are logged. */}
+              <span
+                className={`h-1.5 w-full overflow-hidden rounded-full bg-raised ${
+                  planItem === item ? "outline-2 outline-offset-2 outline-text" : ""
+                }`}
+              >
+                <span
+                  className="block h-full bg-accent"
+                  style={{ width: `${complete ? 100 : Math.min(100, (count / planItem.sets) * 100)}%` }}
+                />
+              </span>
             </button>
           );
         })}
       </nav>
 
-      <div className="mt-3 flex items-start justify-between gap-4">
-        <div>
-          <p className="text-muted">{day?.name}</p>
-          <h1 className="text-3xl leading-tight font-bold text-balance">{exercise.name}</h1>
-        </div>
-        <div className="flex shrink-0 flex-col gap-2">
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          aria-label={`All exercises, ${plan.indexOf(item) + 1} of ${plan.length}`}
+          onClick={() => setListing(true)}
+          className="flex min-h-12 items-center gap-1 pr-2 font-semibold text-muted tabular-nums"
+        >
+          {plan.indexOf(item) + 1} of {plan.length}
+          <Icon name="down" className="size-5" />
+        </button>
+        <div className="flex gap-2">
           <button
             type="button"
             onClick={() => setTyping("")}
-            className="min-h-12 rounded-xl border border-line px-4 font-semibold"
+            className="quiet min-h-12 rounded-xl px-4 font-semibold"
           >
             Type it
           </button>
@@ -163,13 +185,14 @@ function ActiveWorkout({
             <button
               type="button"
               onClick={() => setSwapping(true)}
-              className="min-h-12 rounded-xl border border-line px-4 font-semibold"
+              className="quiet min-h-12 rounded-xl px-4 font-semibold"
             >
               Swap
             </button>
           )}
         </div>
       </div>
+      <h1 className="title mt-2 text-[2.75rem] text-balance">{exercise.name}</h1>
       <p className="mt-1 text-lg text-muted">
         {item.sets} {item.sets === 1 ? "set" : "sets"} of {formatReps(item.rep_min, item.rep_max)}{" "}
         reps, rest {formatClock(item.rest_seconds)}
@@ -183,7 +206,7 @@ function ActiveWorkout({
         onEdit={setEditing}
       />
 
-      <div className="sticky bottom-0 mt-auto bg-bg pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <div className="sticky bottom-0 -mx-5 mt-auto rounded-t-3xl bg-surface px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
         <RestBar workoutId={workout.id} />
         {rating ? (
           <RatePanel onRate={rate} />
@@ -193,7 +216,7 @@ function ActiveWorkout({
               <button
                 type="button"
                 onClick={() => setExtraAt(position)}
-                className="btn border border-line"
+                className="btn quiet"
               >
                 Add another set
               </button>
@@ -243,6 +266,35 @@ function ActiveWorkout({
         />
       )}
       <VoiceSheets voice={voice} workoutId={workout.id} onType={setTyping} onSaved={showSaved} />
+      {listing && (
+        <Sheet title={day?.name ?? "Exercises"} onClose={() => setListing(false)}>
+          <ul className="flex flex-col gap-2">
+            {plan.map((planItem, i) => {
+              const count = setsFor(sets, planItem.exercise_id).length;
+              return (
+                <li key={planItem.exercise_id}>
+                  <button
+                    type="button"
+                    aria-current={planItem === item ? "step" : undefined}
+                    onClick={() => {
+                      show(i);
+                      setRatingId(null);
+                      setListing(false);
+                    }}
+                    className="btn quiet justify-between gap-4 py-2 text-left aria-[current]:text-accent"
+                  >
+                    {catalog.exercises.find((e) => e.id === planItem.exercise_id)?.name}
+                    <span className="flex shrink-0 items-center gap-1 text-base font-normal text-muted tabular-nums">
+                      {isDone(planItem, count) && <Icon name="check" className="size-5 text-accent" />}
+                      {count} of {planItem.sets}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Sheet>
+      )}
       {swapping && (
         <SwapSheet
           exercise={exercise}
@@ -277,10 +329,10 @@ function SetTable({
 }) {
   const text = (set: PastSession["sets"][number]) => `${formatWeight(set.weight_lb, exercise)} × ${set.reps}`;
   return (
-    <table className="mt-4 mb-6 w-full border-collapse text-left tabular-nums">
+    <table className="mt-2 mb-4 w-full border-collapse text-left tabular-nums">
       <thead className="text-muted">
         <tr>
-          <th className="w-10 pb-1 font-semibold">Set</th>
+          <th className="w-12 pb-1 font-semibold">Set</th>
           <th className="pb-1 font-semibold">Last time</th>
           <th className="pb-1 pl-3 font-semibold">Today</th>
         </tr>
@@ -290,8 +342,16 @@ function SetTable({
           const now = today[i];
           const before = previous[i];
           return (
-            <tr key={now?.id ?? i} className="border-t border-line/40">
-              <td className="text-lg font-bold text-muted">{i + 1}</td>
+            <tr key={now?.id ?? i} className="border-t border-line/30">
+              <td>
+                <span
+                  className={`numeral flex size-8 items-center justify-center rounded-lg text-xl ${
+                    i === today.length ? "bg-text text-bg" : "text-muted"
+                  }`}
+                >
+                  {i + 1}
+                </span>
+              </td>
               <td className="py-2 text-lg text-muted">
                 {before ? text(before) : "None"}
                 {before && before.rir !== null && (
@@ -424,7 +484,7 @@ function LogPanel({
           type="button"
           aria-label="Say it"
           onClick={onSpeak}
-          className="flex min-h-18 w-18 shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line"
+          className="flex min-h-18 w-18 shrink-0 touch-manipulation items-center justify-center rounded-xl quiet"
         >
           <svg
             aria-hidden
@@ -469,7 +529,7 @@ function RatePanel({ onRate }: { onRate: (rir: number | null) => void }) {
         ))}
       </div>
       {/* Sits where "Log set" was, so an accidental double tap only skips the rating. */}
-      <button type="button" onClick={() => onRate(null)} className="btn mt-4 min-h-18 border border-line">
+      <button type="button" onClick={() => onRate(null)} className="btn mt-4 min-h-18 quiet">
         Skip
       </button>
     </div>
@@ -484,8 +544,8 @@ function RestBar({ workoutId }: { workoutId: string }) {
   if (!rest || !active) return null;
   const left = secondsLeft(rest.endsAt, now);
   return (
-    <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-surface py-1 pr-1 pl-4">
-      <p role="timer" className="text-3xl font-bold tabular-nums">
+    <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-raised py-1 pr-1 pl-4">
+      <p role="timer" className="numeral text-4xl">
         {left > 0 ? formatClock(left) : <span className="text-accent">Rest done</span>}
       </p>
       <div className="flex">

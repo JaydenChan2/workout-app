@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { useEffect, type ComponentProps, type ReactNode } from "react";
+import { formatClock, secondsLeft } from "@/lib/workout/timer";
 import { CoachScreen } from "./coach";
 import { CrewScreen } from "./crew";
 import { FinishScreen } from "./finish";
 import { FoodScreen } from "./food";
-import { useRoute, type Route } from "./hooks";
+import { useNow, useRoute, type Route } from "./hooks";
 import { ProgressScreen } from "./progress";
-import { AccountProvider, SessionGate } from "./session";
+import { AccountProvider, SessionGate, useSession } from "./session";
 import { SettingsScreen } from "./settings";
 import { SplitsScreen } from "./splits";
 import { TodayScreen } from "./today";
+import { Icon } from "./ui";
 import { WorkoutScreen } from "./workout";
 
 const loading = (
@@ -43,45 +46,94 @@ function Screens() {
 
   if (route === "workout") return <WorkoutScreen />;
   if (route === "finish") return <FinishScreen />;
-  if (route === "splits") return <SplitsScreen />;
+  return <Tabbed route={route} />;
+}
+
+function Tabbed({ route }: { route: Route }) {
+  const { db, catalog } = useSession();
+  const active = useLiveQuery(
+    async () => (await db.workouts.filter((w) => !w.finished_at).first()) ?? null,
+    [db],
+  );
+  // Today already shows the workout in full.
+  const resume = route !== "" && active ? active : null;
+  const day = catalog.split_days.find((d) => d.id === resume?.split_day_id);
+  const screens: Partial<Record<Route, ReactNode>> = {
+    settings: <SettingsScreen />,
+    splits: <SplitsScreen />,
+    progress: <ProgressScreen />,
+    coach: <CoachScreen />,
+    food: <FoodScreen />,
+    crew: <CrewScreen />,
+  };
   return (
-    <>
-      {route === "settings" ? (
-        <SettingsScreen />
-      ) : route === "progress" ? (
-        <ProgressScreen />
-      ) : route === "coach" ? (
-        <CoachScreen />
-      ) : route === "food" ? (
-        <FoodScreen />
-      ) : route === "crew" ? (
-        <CrewScreen />
-      ) : (
-        <TodayScreen />
-      )}
-      <Tabs route={route} />
-    </>
+    <div className={resume ? "has-resume" : undefined}>
+      {screens[route] ?? <TodayScreen />}
+      <div className="fixed inset-x-0 bottom-0 z-20">
+        {resume && <ResumeBar workoutId={resume.id} name={day?.name ?? "Workout"} />}
+        <Tabs route={route} />
+      </div>
+    </div>
   );
 }
 
-function Tabs({ route }: { route: Route }) {
-  const tab = (to: Route, label: string) => (
-    <a
-      href={`#${to}`}
-      aria-current={route === to || (route === "coach" && to === "progress") ? "page" : undefined}
-      className="flex min-h-14 flex-1 items-center justify-center font-semibold text-muted aria-[current=page]:text-accent"
-    >
-      {label}
-    </a>
-  );
+/** The way back to a workout from any other tab, with the rest timer still in view. */
+function ResumeBar({ workoutId, name }: { workoutId: string; name: string }) {
+  const { db } = useSession();
+  const rest = useLiveQuery(async () => (await db.getMeta("rest")) ?? null, [db]);
+  const resting = rest?.workoutId === workoutId;
+  const now = useNow(resting);
+  const left = rest && resting ? secondsLeft(rest.endsAt, now) : 0;
   return (
-    <nav className="fixed inset-x-0 bottom-0 border-t border-line/50 bg-bg pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex max-w-lg">
-        {tab("", "Today")}
-        {tab("progress", "Progress")}
-        {tab("food", "Food")}
-        {tab("crew", "Crew")}
-        {tab("settings", "Settings")}
+    <div className="mx-auto max-w-lg px-3 pb-2">
+      <a
+        href="#workout"
+        className="flex min-h-15 items-center justify-between gap-4 rounded-2xl bg-accent py-2 pr-3 pl-5 text-on-accent"
+      >
+        <span className="heading min-w-0 truncate">{name}</span>
+        <span className="flex shrink-0 items-center gap-1 text-lg font-bold tabular-nums">
+          {left > 0 ? `Rest ${formatClock(left)}` : resting ? "Rest done" : "Resume"}
+          <Icon name="next" />
+        </span>
+      </a>
+    </div>
+  );
+}
+
+const TABS = [
+  { to: "", label: "Today", icon: "today", also: [] },
+  { to: "progress", label: "Progress", icon: "progress", also: ["coach"] },
+  { to: "food", label: "Food", icon: "food", also: [] },
+  { to: "crew", label: "Crew", icon: "crew", also: [] },
+  { to: "settings", label: "Settings", icon: "settings", also: ["splits"] },
+] as const satisfies readonly {
+  to: Route;
+  label: string;
+  icon: ComponentProps<typeof Icon>["name"];
+  /** Screens reached from this tab, so it stays lit there. */
+  also: readonly Route[];
+}[];
+
+function Tabs({ route }: { route: Route }) {
+  return (
+    <nav className="bg-surface pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid h-(--tabs-h) max-w-lg grid-cols-5">
+        {TABS.map(({ to, label, icon, also }) => (
+          <a
+            key={to}
+            href={`#${to}`}
+            aria-current={
+              route === to ? "page" : (also as readonly Route[]).includes(route) ? "true" : undefined
+            }
+            onClick={() => {
+              if (route === to) window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="flex touch-manipulation flex-col items-center justify-center gap-1 text-[0.8125rem] font-semibold text-muted aria-[current]:text-accent"
+          >
+            <Icon name={icon} className="size-7" />
+            {label}
+          </a>
+        ))}
       </div>
     </nav>
   );

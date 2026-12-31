@@ -10,6 +10,7 @@ import { formatRir, formatWeight, localDate } from "@/lib/workout/format";
 import { formatDay } from "./line-chart";
 import { Records } from "./progress";
 import { useSession } from "./session";
+import { Icon, Pips } from "./ui";
 
 const WORKOUTS_SHOWN = 5;
 const FRESH_MS = 5 * 60_000;
@@ -51,14 +52,14 @@ export function CrewScreen() {
   const mine = person(profile.active_split_id, data.workouts, data.sets);
 
   return (
-    <main className="screen gap-4 pb-28">
+    <main className="screen gap-4 pb-(--tabs-space)">
       <div className="flex min-h-12 items-center justify-between gap-4">
-        <h1 className="text-4xl font-bold">Crew</h1>
+        <h1 className="title">Crew</h1>
         <button
           type="button"
           disabled={loading}
           onClick={() => void refresh()}
-          className="min-h-12 rounded-xl border border-line px-4 font-semibold disabled:opacity-60"
+          className="min-h-12 rounded-xl quiet px-4 font-semibold disabled:opacity-60"
         >
           {loading ? "Loading…" : "Refresh"}
         </button>
@@ -116,7 +117,7 @@ function Streak({ mine, members, now }: { mine: Person; members: CrewMember[]; n
       {streak > 0 ? (
         <>
           <p className="text-xl">
-            <span className="text-6xl font-bold tabular-nums">
+            <span className="numeral text-7xl">
               {streak}
               {streak >= MAX_STREAK && "+"}
             </span>{" "}
@@ -126,7 +127,7 @@ function Streak({ mine, members, now }: { mine: Person; members: CrewMember[]; n
         </>
       ) : (
         <>
-          <h2 className="text-xl font-bold">No streak yet</h2>
+          <h2 className="heading">No streak yet</h2>
           <p className="mt-1 text-muted">
             It starts with a week where everyone hits their split&apos;s minimum days.
           </p>
@@ -137,11 +138,14 @@ function Streak({ mine, members, now }: { mine: Person; members: CrewMember[]; n
         {people.map(({ id, name, person }) => {
           const { days, needed } = weekFor(person, catalog, now);
           return (
-            <li key={id} className="flex items-baseline justify-between gap-4 text-lg">
+            <li key={id} className="flex min-h-10 items-center justify-between gap-4 text-lg">
               <span className="min-w-0 break-words">{name}</span>
               {/* Days past the minimum aren't shown, so there's nothing to gain from skipping rest. */}
-              <span className={`shrink-0 tabular-nums ${days >= needed ? "font-bold text-accent" : ""}`}>
-                {days >= needed ? `Done, ${needed} of ${needed} days` : `${days} of ${needed} days`}
+              <span className="flex shrink-0 items-center gap-3">
+                <Pips done={days} total={needed} />
+                <span className={`tabular-nums ${days >= needed ? "font-bold text-accent" : "text-muted"}`}>
+                  {days >= needed ? `Done, ${needed} of ${needed} days` : `${days} of ${needed} days`}
+                </span>
               </span>
             </li>
           );
@@ -160,7 +164,7 @@ function Member({ member }: { member: CrewMember }) {
   return (
     <>
       <section className="card" aria-label={`${member.display_name}'s workouts`}>
-        <h2 className="text-xl font-bold break-words">{member.display_name}&apos;s workouts</h2>
+        <h2 className="heading break-words">{member.display_name}&apos;s workouts</h2>
         {recent.length === 0 ? (
           <p className="mt-1 text-muted">None finished yet.</p>
         ) : (
@@ -172,12 +176,10 @@ function Member({ member }: { member: CrewMember }) {
                 <details key={workout.id} className="group">
                   <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 text-lg">
                     <span className="font-semibold">{day?.name ?? "Workout"}</span>
-                    <span className="shrink-0 text-muted">
+                    <span className="flex shrink-0 items-center text-muted">
                       {formatDay(localDate(new Date(workout.started_at)))}, {sets.length}{" "}
                       {sets.length === 1 ? "set" : "sets"}
-                      <span aria-hidden className="ml-3 inline-block group-open:rotate-180">
-                        ▾
-                      </span>
+                      <Icon name="down" className="ml-1 size-5 group-open:rotate-180" />
                     </span>
                   </summary>
                   <WorkoutSets sets={sets} />

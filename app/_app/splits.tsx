@@ -7,7 +7,7 @@ import { formatReps, localDate } from "@/lib/workout/format";
 import { buildPlan, daysOf, shouldNudgeToStay } from "@/lib/workout/plan";
 import { go } from "./hooks";
 import { useSession } from "./session";
-import { Sheet } from "./ui";
+import { BackLink, Icon, Sheet } from "./ui";
 
 export function SplitsScreen() {
   const { db, runner, catalog, profile } = useSession();
@@ -33,11 +33,9 @@ export function SplitsScreen() {
   }
 
   return (
-    <main className="screen">
-      <a href="#settings" className="-ml-2 flex min-h-12 w-fit items-center px-2 font-semibold text-muted">
-        Settings
-      </a>
-      <h1 className="mt-2 text-4xl font-bold">Splits</h1>
+    <main className="screen pb-(--tabs-space)">
+      <BackLink to="settings">Settings</BackLink>
+      <h1 className="mt-2 title">Splits</h1>
       <p className="mt-2 text-lg text-muted">
         Your history follows each exercise, so switching never loses it.
       </p>
@@ -47,7 +45,7 @@ export function SplitsScreen() {
             <details>
               <summary className="min-h-12 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-xl font-bold">{split.name}</span>
+                  <span className="heading">{split.name}</span>
                   <span className="shrink-0 text-muted">
                     {split.min_days === split.max_days
                       ? split.min_days
@@ -80,12 +78,15 @@ export function SplitsScreen() {
               ))}
             </details>
             {split.id === current?.id ? (
-              <p className="mt-3 flex min-h-12 items-center font-bold text-accent">Your split</p>
+              <p className="mt-3 flex min-h-12 items-center gap-2 font-bold text-accent">
+                <Icon name="check" />
+                Your split
+              </p>
             ) : (
               <button
                 type="button"
                 onClick={() => choose(split)}
-                className="btn mt-3 min-h-12 border border-line"
+                className="btn mt-3 min-h-12 quiet"
               >
                 Use this split
               </button>
@@ -100,7 +101,7 @@ export function SplitsScreen() {
             progress easier to see.
           </p>
           <div className="mt-6 flex flex-col gap-3">
-            <button type="button" onClick={() => void switchTo(confirming)} className="btn border border-line">
+            <button type="button" onClick={() => void switchTo(confirming)} className="btn quiet">
               Switch anyway
             </button>
             <button

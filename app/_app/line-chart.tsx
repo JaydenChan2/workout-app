@@ -35,7 +35,7 @@ export function TrendChart({
     <figure>
       <figcaption className="flex items-baseline justify-between gap-3">
         <span className="text-muted">{title}</span>
-        <span className="text-3xl font-bold tabular-nums">{format(latest.value)}</span>
+        <span className="numeral text-4xl">{format(latest.value)}</span>
       </figcaption>
       {points.length > 1 ? (
         <div className="mt-2 h-52" role="img" aria-label={`${title} over ${points.length} entries. The numbers are listed below.`}>

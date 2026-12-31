@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Barlow_Condensed } from "next/font/google";
 import "./globals.css";
+
+// Served from our own site and preloaded, so the service worker saves it for offline.
+const barlow = Barlow_Condensed({ subsets: ["latin"], weight: "700", variable: "--font-barlow" });
 
 export const metadata: Metadata = {
   title: "Workout",
@@ -17,7 +21,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="antialiased">
+    <html lang="en" className={`${barlow.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );

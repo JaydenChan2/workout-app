@@ -79,6 +79,14 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   day, each week uses the split trained that week, and the current week can't break the streak.
 - Never reward training past the split's minimum.
 
+## Look and navigation
+
+- Barlow Condensed (`title`, `heading`, `numeral`) is for names and numbers. Sentences use the system font.
+- Orange is for the main action, progress and what's selected. Other buttons use `quiet`.
+- `app.tsx` has the tab bar and the bar that leads back to a workout in progress. Pages with tabs end
+  with `pb-(--tabs-space)`, which makes room for both.
+- On the workout screen, keep the next set's row visible above the logging panel.
+
 ## Hard rules
 
 - Everything stays free. No paid services.

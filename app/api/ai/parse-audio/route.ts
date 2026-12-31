@@ -1,5 +1,5 @@
 import { parseWorkoutAudio } from "@/lib/ai";
-import { toAiError } from "@/lib/ai/errors";
+import { aiFailure, fail } from "@/lib/ai/http";
 import type { ExerciseOption } from "@/lib/ai/schema";
 import { acceptedAudioType, MAX_CLIP_BYTES } from "@/lib/audio/format";
 import { isSignedIn } from "@/lib/supabase/server";
@@ -14,10 +14,6 @@ const TEST_EXERCISES: ExerciseOption[] = [
   { name: "Barbell Back Squat", aliases: ["squat", "squats"] },
   { name: "Dumbbell Lateral Raise", aliases: ["lat raise", "lateral raises", "side raises"] },
 ];
-
-function fail(status: number, code: string, message: string, upstreamStatus?: number) {
-  return Response.json({ error: { code, message, upstreamStatus } }, { status });
-}
 
 export async function POST(request: Request) {
   // First, so strangers can't use up the Gemini quota.
@@ -43,9 +39,6 @@ export async function POST(request: Request) {
       geminiMs: Math.round(performance.now() - startedAt),
     });
   } catch (error) {
-    const aiError = toAiError(error);
-    // Log the reason only: never the audio or what was said.
-    console.error("parse-audio failed", aiError.code, aiError.upstreamStatus ?? "");
-    return fail(aiError.status, aiError.code, aiError.message, aiError.upstreamStatus);
+    return aiFailure("parse-audio", error);
   }
 }

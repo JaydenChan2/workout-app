@@ -140,10 +140,13 @@ export function Stepper({
 export function Sheet({
   title,
   onClose,
+  top = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** Pins it to the top, so the iPhone keyboard can't cover a text box. */
+  top?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -151,6 +154,8 @@ export function Sheet({
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Opening a dialog focuses its first button. A text box marked for it should win.
+    dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => dialog?.close();
   }, []);
   return (
@@ -164,7 +169,7 @@ export function Sheet({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="sheet"
+      className={top ? "sheet sheet-top" : "sheet"}
     >
       <div className="flex items-center justify-between gap-4">
         <h2 id={id} className="text-2xl font-bold">

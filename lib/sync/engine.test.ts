@@ -250,3 +250,29 @@ test("sets saved by the Milestone 2 app survive the storage upgrade", async () =
   expect(await upgraded.outbox.count()).toBe(1);
   expect(await upgraded.bodyweight_logs.count()).toBe(0);
 });
+
+test("typed sets save together, in order, and add an exercise that wasn't planned", async () => {
+  const id = await start(null);
+  await log(id);
+  const last = await a.logConfirmed(
+    db,
+    id,
+    [
+      { exerciseId: 1, sets: [{ weight: 135, reps: 8, rir: null }, { weight: 135, reps: 6, rir: 1 }], note: "rough" },
+      { exerciseId: 9, sets: [{ weight: 50, reps: 10, rir: null }], note: null },
+    ],
+    "text",
+  );
+  const sets = await db.set_logs.toArray();
+  sets.sort((x, y) => x.exercise_id - y.exercise_id || x.set_number - y.set_number);
+  expect(sets.map((s) => [s.exercise_id, s.set_number, s.reps, s.source, s.note])).toEqual([
+    [1, 1, 8, "manual", null], [1, 2, 8, "text", null], [1, 3, 6, "text", "rough"], [9, 1, 10, "text", null],
+  ]);
+  expect(last?.exerciseId).toBe(9);
+  expect((await db.workouts.get(id))?.plan?.map((p) => [p.exercise_id, p.sets])).toEqual([[1, 3], [9, 3]]);
+  await push(db, server);
+  expect(server.tables.set_logs.size).toBe(4);
+  const second = { ...(await db.workouts.get(id))!, id: "other" };
+  expect(await a.lastWorkingWeight(db, 1, second.id)).toBe(135);
+  expect(await a.lastWorkingWeight(db, 1, id)).toBeNull();
+});

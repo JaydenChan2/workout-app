@@ -1,9 +1,9 @@
 export type AiErrorCode = "quota" | "timeout" | "bad_output" | "unavailable" | "not_configured";
 
 const DETAILS: Record<AiErrorCode, { status: number; message: string }> = {
-  quota: { status: 429, message: "Voice limit reached for now. Try again later." },
+  quota: { status: 429, message: "The free AI limit is used up for now." },
   timeout: { status: 504, message: "That took too long. Try again." },
-  bad_output: { status: 502, message: "Couldn't make sense of that clip. Try again." },
+  bad_output: { status: 502, message: "Couldn't make sense of that." },
   unavailable: { status: 502, message: "Gemini didn't accept the request." },
   not_configured: { status: 503, message: "Gemini isn't set up on the server." },
 };

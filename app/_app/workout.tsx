@@ -18,6 +18,7 @@ import { isDone, swapOptions } from "@/lib/workout/plan";
 import { formatClock, secondsLeft } from "@/lib/workout/timer";
 import { go, useNow, useWakeLock } from "./hooks";
 import { useSession } from "./session";
+import { TypeSheet } from "./type-sheet";
 import { Scale, Sheet, Stepper, SyncBadge } from "./ui";
 
 export function useActiveWorkout() {
@@ -60,10 +61,18 @@ function ActiveWorkout({
   const [ratingId, setRatingId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SetLog | null>(null);
   const [swapping, setSwapping] = useState(false);
+  const [typing, setTyping] = useState(false);
+  // Follows an exercise by id, because saving typed sets can add one to the plan.
+  const [jumpTo, setJumpTo] = useState<number | null>(null);
   const [extraAt, setExtraAt] = useState<string | null>(null);
   useWakeLock();
 
-  const item = plan[Math.min(index, plan.length - 1)];
+  const jumpIndex = jumpTo === null ? -1 : plan.findIndex((p) => p.exercise_id === jumpTo);
+  const item = plan[jumpIndex >= 0 ? jumpIndex : Math.min(index, plan.length - 1)];
+  const show = (i: number) => {
+    setJumpTo(null);
+    setIndex(i);
+  };
   const exercise = catalog.exercises.find((e) => e.id === item?.exercise_id);
   if (!item || !exercise) return null;
 
@@ -107,7 +116,7 @@ function ActiveWorkout({
               aria-label={`${name}${complete ? ", done" : ""}`}
               aria-current={planItem === item ? "step" : undefined}
               onClick={() => {
-                setIndex(i);
+                show(i);
                 setRatingId(null);
               }}
               className={`size-12 shrink-0 rounded-xl border-2 text-lg font-bold tabular-nums ${
@@ -125,15 +134,24 @@ function ActiveWorkout({
           <p className="text-muted">{day?.name}</p>
           <h1 className="text-3xl leading-tight font-bold text-balance">{exercise.name}</h1>
         </div>
-        {!item.ended && (
+        <div className="flex shrink-0 flex-col gap-2">
           <button
             type="button"
-            onClick={() => setSwapping(true)}
-            className="min-h-12 shrink-0 rounded-xl border border-line px-4 font-semibold"
+            onClick={() => setTyping(true)}
+            className="min-h-12 rounded-xl border border-line px-4 font-semibold"
           >
-            Swap
+            Type it
           </button>
-        )}
+          {!item.ended && (
+            <button
+              type="button"
+              onClick={() => setSwapping(true)}
+              className="min-h-12 rounded-xl border border-line px-4 font-semibold"
+            >
+              Swap
+            </button>
+          )}
+        </div>
       </div>
       <p className="mt-1 text-lg text-muted">
         {item.sets} {item.sets === 1 ? "set" : "sets"} of {formatReps(item.rep_min, item.rep_max)}{" "}
@@ -165,7 +183,7 @@ function ActiveWorkout({
             )}
             <button
               type="button"
-              onClick={() => (nextIndex < 0 ? go("finish") : setIndex(nextIndex))}
+              onClick={() => (nextIndex < 0 ? go("finish") : show(nextIndex))}
               className="btn min-h-18 bg-accent text-xl text-on-accent"
             >
               {nextIndex < 0 ? "Finish workout" : "Next exercise"}
@@ -197,6 +215,19 @@ function ActiveWorkout({
       {editing && (
         <EditSheet key={editing.id} set={editing} exercise={exercise} onClose={() => setEditing(null)} />
       )}
+      {typing && (
+        <TypeSheet
+          workoutId={workout.id}
+          current={exercise}
+          onClose={() => setTyping(false)}
+          onSaved={({ exerciseId, setId, rated }) => {
+            setJumpTo(exerciseId);
+            setExtraAt(null);
+            // Same question as after a tapped set, unless they already typed the answer.
+            setRatingId(rated ? null : setId);
+          }}
+        />
+      )}
       {swapping && (
         <Sheet title={`Swap ${exercise.name}`} onClose={() => setSwapping(false)}>
           <p className="mb-3 text-muted">Just for this workout.</p>
@@ -209,7 +240,7 @@ function ActiveWorkout({
                   onClick={async () => {
                     await swapExercise(db, workout.id, exercise.id, option.id);
                     // With sets already done, the original keeps its place and the swap follows it.
-                    if (today.length) setIndex(plan.indexOf(item) + 1);
+                    show(plan.indexOf(item) + (today.length ? 1 : 0));
                     setRatingId(null);
                     setSwapping(false);
                     void runner.run();

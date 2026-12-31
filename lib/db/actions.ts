@@ -1,4 +1,4 @@
-import type { PastSession } from "@/lib/progression";
+import { workingWeight, type PastSession } from "@/lib/progression";
 import { swapInPlan } from "@/lib/workout/plan";
 import type { LocalDb } from "./local";
 import type { Checkin, PlanItem, SetLog, Workout } from "./types";
@@ -86,6 +86,74 @@ export async function logSet(
     await db.setMeta("rest", { workoutId: input.workoutId, endsAt: now + input.restSeconds * 1000 });
   });
   return id;
+}
+
+const DEFAULT_ITEM = { sets: 3, rep_min: 8, rep_max: 12, rest_seconds: 90 };
+
+/**
+ * Saves sets the user confirmed on the card. An exercise that isn't part of today's workout is added
+ * to it. Returns the last saved set of the last entry.
+ */
+export async function logConfirmed(
+  db: LocalDb,
+  workoutId: string,
+  entries: {
+    exerciseId: number;
+    sets: { weight: number; reps: number; rir: number | null }[];
+    note: string | null;
+  }[],
+  source: "text" | "voice",
+): Promise<{ exerciseId: number; setId: string } | null> {
+  return db.transaction("rw", [db.workouts, db.set_logs, db.meta, db.outbox], async () => {
+    const workout = await db.workouts.get(workoutId);
+    const catalog = await db.getMeta("catalog");
+    if (!workout || workout.finished_at) return null;
+    const plan = [...(workout.plan ?? [])];
+    const now = Date.now();
+    let order = 0;
+    let last: { exerciseId: number; setId: string } | null = null;
+
+    for (const { exerciseId, sets, note } of entries) {
+      let item = plan.find((p) => p.exercise_id === exerciseId);
+      if (!item) {
+        const usual = catalog?.planned_exercises.find((p) => p.exercise_id === exerciseId);
+        const { sets: count, rep_min, rep_max, rest_seconds } = usual ?? DEFAULT_ITEM;
+        item = {
+          exercise_id: exerciseId,
+          sets: Math.max(count, sets.length),
+          rep_min,
+          rep_max,
+          rest_seconds,
+        };
+        plan.push(item);
+        await db.workouts.update(workoutId, { plan: [...plan] });
+        await db.queue("workouts", workoutId);
+      }
+      const done = await db.set_logs
+        .where({ workout_id: workoutId })
+        .filter((set) => set.exercise_id === exerciseId)
+        .count();
+      for (const [i, set] of sets.entries()) {
+        const id = crypto.randomUUID();
+        await db.set_logs.add({
+          id,
+          workout_id: workoutId,
+          exercise_id: exerciseId,
+          set_number: done + i + 1,
+          weight_lb: set.weight,
+          reps: set.reps,
+          rir: set.rir,
+          source,
+          note: i === sets.length - 1 ? note : null,
+          logged_at: new Date(now + order++).toISOString(),
+        });
+        await db.queue("set_logs", id);
+        last = { exerciseId, setId: id };
+      }
+      await db.setMeta("rest", { workoutId, endsAt: now + item.rest_seconds * 1000 });
+    }
+    return last;
+  });
 }
 
 export async function updateSet(
@@ -237,4 +305,24 @@ export async function recentSessions(
     }),
   );
   return result;
+}
+
+/** The working weight from the last other workout with this exercise. Null with no history. */
+export async function lastWorkingWeight(
+  db: LocalDb,
+  exerciseId: number,
+  workoutId: string,
+): Promise<number | null> {
+  const latest = await db.set_logs
+    .where("[exercise_id+logged_at]")
+    .between([exerciseId, ""], [exerciseId, "\uffff"])
+    .reverse()
+    .filter((set) => set.workout_id !== workoutId)
+    .first();
+  if (!latest) return null;
+  const sets = await db.set_logs
+    .where({ workout_id: latest.workout_id })
+    .filter((set) => set.exercise_id === exerciseId)
+    .toArray();
+  return workingWeight(sets);
 }

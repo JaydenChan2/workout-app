@@ -5,8 +5,8 @@
 Phone-first PWA: open it at the gym, see today's workout, log sets in a couple of taps, get told
 what weight to use next.
 
-**Current milestone: 3 (smart weights and progress).** Built, waiting on the user's phone test. Don't
-start Milestone 4 without the user's go-ahead.
+**Current milestone: 4 (typed logging).** Built, waiting on the user's phone test. Don't start
+Milestone 5 without the user's go-ahead.
 
 ## Commands
 
@@ -37,6 +37,17 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
 - A past session is judged against its own saved `workouts.plan`, not today's plan.
 - `lib/progress.ts` works out 1RM, PRs, hard sets, bodyweight average and the lighter week note.
 - Charts must work offline, so import Recharts normally. A lazy chunk wouldn't be in the cached shell.
+
+## Typed logging
+
+- `lib/logging/parse.ts` reads common phrases with no network. When it isn't sure,
+  `lib/logging/read.ts` makes one request to `/api/ai/parse-text`.
+- If that fails, the confirm card opens with whatever our own parser understood.
+- Exercises match by exact name, alias, part of the name, then close spelling. A tie means ask.
+- Nothing saves before the confirm card. "Rough" is a note, never a rating. A weight given in plates
+  is left blank.
+- `set_logs.note` is visible to the crew.
+- Add new phrases to `lib/logging/phrases.test.ts`.
 
 ## Hard rules
 

@@ -80,3 +80,10 @@ body {
     background: rgb(0 0 0 / 0.7);
   }
 }
+
+/* Unlayered so it always wins over the bottom position above. */
+.sheet-top {
+  inset: 0 0 auto;
+  border-radius: 0 0 1.25rem 1.25rem;
+  padding: calc(env(safe-area-inset-top) + 1.25rem) 1.25rem 1.25rem;
+}

@@ -12,7 +12,7 @@ import { BodyMap, MuscleThumb } from "./body-map";
 import { go, useToday } from "./hooks";
 import { MuscleKey, MuscleSheet } from "./muscle-sheet";
 import { useSession } from "./session";
-import { Icon, Pips, Scale, Segments, Sheet, SyncBadge, Tiles } from "./ui";
+import { Icon, Scale, Segments, Sheet, SyncBadge, Tiles } from "./ui";
 import { WeekStats } from "./week-stats";
 import { WeekStrip } from "./week-strip";
 
@@ -65,8 +65,10 @@ export function TodayScreen() {
 function ResumeCard({ workout }: { workout: Workout }) {
   const { db, catalog } = useSession();
   const day = catalog.split_days.find((d) => d.id === workout.split_day_id);
-  const started = new Date(workout.started_at).toLocaleString(undefined, {
-    weekday: "long",
+  const at = new Date(workout.started_at);
+  const started = at.toLocaleString(undefined, {
+    // Only worth saying if it's been open since another day.
+    weekday: localDate(at) === localDate() ? undefined : "short",
     hour: "numeric",
     minute: "2-digit",
   });
@@ -74,27 +76,43 @@ function ResumeCard({ workout }: { workout: Workout }) {
     () => db.set_logs.where({ workout_id: workout.id }).toArray(),
     [db, workout.id],
   );
+  const plan = workout.plan ?? [];
+  const logged = (item: PlanItem) =>
+    sets?.filter((set) => set.exercise_id === item.exercise_id).length ?? 0;
+  const total = plan.reduce((sum, item) => sum + item.sets, 0);
+  // Extra sets on one exercise don't stand in for another's.
+  const finished = plan.reduce((sum, item) => sum + Math.min(item.sets, logged(item)), 0);
   return (
     <main className="screen pb-(--tabs-space)">
-      <Greeting />
-      <p className="mt-6 text-muted">Since {started}</p>
-      <h1 className="title">{day?.name ?? "Workout"}</h1>
-      <ul className="card mt-5 divide-y divide-line/30 py-2">
-        {(workout.plan ?? []).map((item) => {
-          const done = sets?.filter((set) => set.exercise_id === item.exercise_id).length ?? 0;
-          return (
-            <li key={item.exercise_id} className="flex items-center justify-between gap-4 py-3">
-              <span className="text-lg">
-                {catalog.exercises.find((e) => e.id === item.exercise_id)?.name}
-              </span>
-              <span className="flex shrink-0 items-center gap-3 text-muted tabular-nums">
-                <Pips done={done} total={item.sets} />
-                {done}/{item.sets}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <Header />
+      <section className="card mt-5 pb-2" aria-label="Workout in progress">
+        <h2 className="text-[1.75rem] leading-tight font-bold tracking-tight">{day?.name ?? "Workout"}</h2>
+        <p className="mt-1 flex justify-between gap-4 text-muted tabular-nums">
+          <span>Started {started}</span>
+          <span>
+            {finished} of {total} sets
+          </span>
+        </p>
+        <div aria-hidden className="mt-4 h-1 overflow-hidden rounded-full bg-raised">
+          <div className="h-full bg-accent" style={{ width: `${total ? (finished / total) * 100 : 0}%` }} />
+        </div>
+        <ul className="mt-2 divide-y divide-line/20">
+          {plan.map((item) => {
+            const done = logged(item);
+            return (
+              <li key={item.exercise_id} className="flex min-h-13 items-center justify-between gap-4 py-2">
+                <span>
+                  {catalog.exercises.find((e) => e.id === item.exercise_id)?.name}
+                </span>
+                <span className="flex shrink-0 items-center gap-2 text-muted tabular-nums">
+                  {done >= item.sets && <Icon name="check" className="size-5 text-accent" />}
+                  {done} of {item.sets}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] mt-auto bg-bg pt-4 pb-3">
         <button
           type="button"
@@ -108,31 +126,15 @@ function ResumeCard({ workout }: { workout: Workout }) {
   );
 }
 
-function Greeting() {
-  const { profile } = useSession();
+function Header() {
   useToday(); // Redraws at midnight.
-  const name = profile.display_name;
   return (
     <header>
-      <div className="flex items-center gap-4">
-        <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl font-semibold uppercase">
-          {name.trim().charAt(0)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium tracking-wider text-muted uppercase">
-            {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
-          </p>
-          <p className="truncate text-2xl font-bold tracking-tight">
-            Hi, {name} <span aria-hidden>👋</span>
-          </p>
-        </div>
-        <a
-          href="#settings"
-          aria-label="Open settings"
-          className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-surface"
-        >
-          <Icon name="gear" />
-        </a>
+      <div className="flex min-h-12 items-center justify-between gap-4">
+        <h1 className="title">Today</h1>
+        <p className="text-muted">
+          {new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+        </p>
       </div>
       <SyncBadge />
     </header>
@@ -176,13 +178,13 @@ function DayView({
 
   return (
     <main className="screen pb-(--tabs-space)">
-      <Greeting />
+      <Header />
       <div className="mt-5">
         <Segments
           label="Show"
           options={[
-            { value: "plan", label: "Today's Plan" },
-            { value: "week", label: "Weekly Stats" },
+            { value: "plan", label: "Plan" },
+            { value: "week", label: "Stats" },
           ]}
           value={view}
           onChange={setView}
@@ -198,7 +200,7 @@ function DayView({
             <p className="tag">{splitName}</p>
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0 pt-4">
-                <h1 className="title">{day.name}</h1>
+                <h2 className="text-[1.75rem] leading-tight font-bold tracking-tight">{day.name}</h2>
                 {day.is_optional && <p className="mt-1 text-muted">Optional day</p>}
               </div>
               <BodyMap targets={targets} className="-mt-6 h-40 shrink-0" />
@@ -221,7 +223,7 @@ function DayView({
             </div>
           </section>
 
-          <h2 className="heading mt-7 mb-3">Exercises</h2>
+          <h3 className="heading mt-7 mb-3">Exercises</h3>
           <Tiles
             items={[
               { icon: "today", text: `${plan.length} exercises` },

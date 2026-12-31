@@ -14,6 +14,7 @@ import {
 import { formatWeight, localDate, parseNumber } from "@/lib/workout/format";
 import { LighterWeekNote, useHistory } from "./history";
 import { formatDay, NumbersTable, TrendChart } from "./line-chart";
+import { MuscleStatsCard } from "./muscle-stats";
 import { useSession } from "./session";
 import { Icon, SyncBadge } from "./ui";
 
@@ -46,6 +47,7 @@ export function ProgressScreen() {
         </p>
       ) : (
         <>
+          <MuscleStatsCard sets={sets} now={now} />
           <LiftSection lifts={lifts} />
           <Records
             title="Recent PRs"

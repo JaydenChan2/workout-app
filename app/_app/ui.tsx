@@ -93,7 +93,7 @@ export function Segments<T extends string>({
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className="min-h-13 touch-manipulation rounded-xl text-[1.0625rem] font-semibold aria-pressed:bg-text aria-pressed:text-bg"
+          className="min-h-13 touch-manipulation rounded-xl text-sm font-semibold whitespace-nowrap min-[22rem]:text-base aria-pressed:bg-text aria-pressed:text-bg"
         >
           {option.label}
         </button>

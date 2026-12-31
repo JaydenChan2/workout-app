@@ -11,6 +11,12 @@
   --color-accent: #ffffff;
   /* Muscles that help, and the ones at rest, on the body drawing. */
   --color-accent-soft: #8b8b95;
+  /* How much a muscle was trained, least to most. The only colour in the app. */
+  --color-heat-1: #6b2c16;
+  --color-heat-2: #a53d15;
+  --color-heat-3: #dd5519;
+  --color-heat-4: #ff8a42;
+  --color-heat-5: #ffcb9e;
   --color-body: #3b3b42;
   --color-on-accent: #060607;
   --color-danger: #ff9d9d;

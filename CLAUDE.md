@@ -36,6 +36,8 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   sets below the working weight block an increase.
 - A past session is judged against its own saved `workouts.plan`, not today's plan.
 - `lib/progress.ts` works out 1RM, PRs, hard sets, bodyweight average and the lighter week note.
+- `lib/muscle-stats.ts` drives the "Muscles worked" map. Shades compare muscles within one period.
+  "You've grown" is the average change in estimated 1RM, never volume, so extra sets don't look like growth.
 - Charts must work offline, so import Recharts normally. A lazy chunk wouldn't be in the cached shell.
 
 ## Typed logging
@@ -82,7 +84,7 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
 ## Look and navigation
 
 - Modelled on the black and silver "Quant assistant" design the user picked. Never use its logo or images.
-- No colour except `danger`: `accent` is white, for the main button (`primary`), a selected choice, progress
+- No colour except `danger` and the `heat` steps on the muscle map: `accent` is white, for the main button (`primary`), a selected choice, progress
   and worked muscles. Other buttons use `quiet`. Since plain text is white too, show a selected row with a
   white background, not `text-accent`.
 - `title` is thin and fades from grey. `card` has a hairline edge, `sheen` marks a screen's main card, and

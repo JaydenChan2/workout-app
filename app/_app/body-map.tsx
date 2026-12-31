@@ -1,4 +1,4 @@
-import { bestView, describeTargets, type Muscle, type Targets } from "@/lib/muscles";
+import { bestView, describeTargets, listMuscles, type Muscle, type Targets } from "@/lib/muscles";
 
 type Shape = [muscle: Muscle | null, path: string];
 
@@ -47,14 +47,21 @@ const BACK: Shape[] = [
 
 const VIEWS = { full: "7 0 86 220", upper: "10 24 80 80", lower: "10 92 80 80", tall: "15 94 70 124" };
 
+const byRole = (targets: Targets) => (muscle: Muscle) =>
+  targets.main.includes(muscle)
+    ? "fill-accent"
+    : targets.also.includes(muscle)
+      ? "fill-accent-soft"
+      : undefined;
+
 function Figure({
   side,
-  targets,
+  paint,
   view,
   className,
 }: {
   side: "front" | "back";
-  targets: Targets;
+  paint: (muscle: Muscle) => string | undefined;
   view: keyof typeof VIEWS;
   className?: string;
 }) {
@@ -62,13 +69,7 @@ function Figure({
     <path
       key={i}
       d={path}
-      className={
-        muscle && targets.main.includes(muscle)
-          ? "fill-accent"
-          : muscle && targets.also.includes(muscle)
-            ? "fill-accent-soft"
-            : "fill-body"
-      }
+      className={(muscle && paint(muscle)) ?? "fill-body"}
     />
   ));
   return (
@@ -83,8 +84,40 @@ function Figure({
 export function BodyMap({ targets, className = "h-64" }: { targets: Targets; className?: string }) {
   return (
     <div role="img" aria-label={describeTargets(targets)} className={`flex justify-center gap-3 ${className}`}>
-      <Figure side="front" targets={targets} view="full" className="h-full" />
-      <Figure side="back" targets={targets} view="full" className="h-full" />
+      <Figure side="front" paint={byRole(targets)} view="full" className="h-full" />
+      <Figure side="back" paint={byRole(targets)} view="full" className="h-full" />
+    </div>
+  );
+}
+
+/** Least to most trained. Written out in full so Tailwind finds them. */
+export const HEAT = [
+  { fill: "fill-heat-1", dot: "bg-heat-1" },
+  { fill: "fill-heat-2", dot: "bg-heat-2" },
+  { fill: "fill-heat-3", dot: "bg-heat-3" },
+  { fill: "fill-heat-4", dot: "bg-heat-4" },
+  { fill: "fill-heat-5", dot: "bg-heat-5" },
+] as const;
+
+/** Front and back, each muscle shaded by how much it was trained. */
+export function HeatMap({
+  muscles,
+  className,
+}: {
+  muscles: { muscle: Muscle; sets: number; level: number }[];
+  className: string;
+}) {
+  const paint = (muscle: Muscle) => {
+    const level = muscles.find((m) => m.muscle === muscle)?.level;
+    return level ? HEAT[level - 1].fill : undefined;
+  };
+  const label = muscles.length
+    ? `Most to least trained: ${listMuscles(muscles.map((m) => m.muscle))}.`
+    : "No muscles trained.";
+  return (
+    <div role="img" aria-label={label} className={`flex justify-center gap-3 ${className}`}>
+      <Figure side="front" paint={paint} view="full" className="h-full" />
+      <Figure side="back" paint={paint} view="full" className="h-full" />
     </div>
   );
 }
@@ -94,5 +127,5 @@ export function MuscleThumb({ targets, className = "size-16" }: { targets: Targe
   const { side, half } = bestView(targets);
   // Calves sit too low for the usual close-up.
   const view = targets.main[0] === "calves" ? "tall" : half;
-  return <Figure side={side} targets={targets} view={view} className={`shrink-0 ${className}`} />;
+  return <Figure side={side} paint={byRole(targets)} view={view} className={`shrink-0 ${className}`} />;
 }

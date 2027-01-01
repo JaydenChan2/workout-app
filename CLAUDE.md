@@ -122,6 +122,8 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   with `pb-(--tabs-space)`, which makes room for both.
 - One site for phones and computers. From 64rem wide (`lg`) the tabs become a sidebar, pages use
   `desk-grid`, sheets sit in the middle and `dock` buttons move to the top right. Design for the phone first.
+- On computers the login page is split: the form, and `app/login/showcase.tsx` with real screens from made-up
+  data. Phones only get the form and never download the pictures.
 - Once today's workout is saved, Today shows what was done and what's next, with no big Start button.
 - On the workout screen, keep the next set's row visible above the logging panel.
 

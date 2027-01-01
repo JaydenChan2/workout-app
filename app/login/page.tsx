@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Showcase } from "./showcase";
 
 const INPUT = "min-h-14 w-full rounded-xl border border-line bg-surface px-4 text-lg";
 const MIN_PASSWORD = 8;
@@ -82,68 +83,71 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="screen lg:max-w-md lg:justify-center">
-      {/* eslint-disable-next-line @next/next/no-img-element -- a small local icon that needs no resizing */}
-      <img src="/icons/icon-192.png" alt="" width={72} height={72} className="mt-8 mb-6 rounded-2xl" />
-      <h1 className="title">{signingUp ? "Sign up" : "Log in"}</h1>
-      <form
-        method="post"
-        className="mt-8 flex flex-col gap-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit(new FormData(event.currentTarget));
-        }}
-      >
-        <label className="flex flex-col gap-2 font-semibold">
-          Email
-          <input
-            className={INPUT}
-            name="email"
-            type="email"
-            autoComplete="username"
-            autoCapitalize="none"
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-2 font-semibold">
-          Password
-          <input
-            className={INPUT}
-            name="password"
-            type="password"
-            autoComplete={signingUp ? "new-password" : "current-password"}
-            required
-          />
-          {signingUp && (
-            <span className="font-normal text-muted">
-              At least {MIN_PASSWORD} characters. Save it somewhere, because the app can&apos;t email
-              you a reset.
-            </span>
-          )}
-        </label>
-        <div className="min-h-6">
-          <p role="alert" className="text-danger">
-            {error}
-          </p>
-          <p role="status">{notice}</p>
-        </div>
-        <button type="submit" disabled={busy} className="btn primary">
-          {signingUp
-            ? busy
-              ? "Signing up…"
-              : "Sign up"
-            : busy
-              ? "Logging in…"
-              : "Log in"}
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(26rem,5fr)_7fr]">
+      <main className="screen lg:max-w-md lg:justify-center">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small local icon that needs no resizing */}
+        <img src="/icons/icon-192.png" alt="" width={72} height={72} className="mt-8 mb-6 rounded-2xl lg:mt-0 lg:border lg:border-white/10" />
+        <h1 className="title">{signingUp ? "Sign up" : "Log in"}</h1>
+        <form
+          method="post"
+          className="mt-8 flex flex-col gap-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit(new FormData(event.currentTarget));
+          }}
+        >
+          <label className="flex flex-col gap-2 font-semibold">
+            Email
+            <input
+              className={INPUT}
+              name="email"
+              type="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-2 font-semibold">
+            Password
+            <input
+              className={INPUT}
+              name="password"
+              type="password"
+              autoComplete={signingUp ? "new-password" : "current-password"}
+              required
+            />
+            {signingUp && (
+              <span className="font-normal text-muted">
+                At least {MIN_PASSWORD} characters. Save it somewhere, because the app can&apos;t email
+                you a reset.
+              </span>
+            )}
+          </label>
+          <div className="min-h-6">
+            <p role="alert" className="text-danger">
+              {error}
+            </p>
+            <p role="status">{notice}</p>
+          </div>
+          <button type="submit" disabled={busy} className="btn primary">
+            {signingUp
+              ? busy
+                ? "Signing up…"
+                : "Sign up"
+              : busy
+                ? "Logging in…"
+                : "Log in"}
+          </button>
+        </form>
+        <button type="button" disabled={busy} onClick={() => show(!signingUp)} className="btn mt-3 quiet">
+          {signingUp ? "I have an account" : "Create an account"}
         </button>
-      </form>
-      <button type="button" disabled={busy} onClick={() => show(!signingUp)} className="btn mt-3 quiet">
-        {signingUp ? "I have an account" : "Create an account"}
-      </button>
-      {/* A full load, so the guest page's own manifest applies. */}
-      <a href="/guest" className="btn mt-1 text-muted">
-        Use without an account
-      </a>
-    </main>
+        {/* A full load, so the guest page's own manifest applies. */}
+        <a href="/guest" className="btn mt-1 text-muted">
+          Use without an account
+        </a>
+      </main>
+      <Showcase />
+    </div>
   );
 }

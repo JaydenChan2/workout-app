@@ -2,8 +2,13 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 
+/** The guest version has no account, so it never talks to Supabase. */
+const OPEN = new Set(["/guest", "/guest.webmanifest"]);
+
 /** Refreshes the Supabase session and sends signed-out visitors to /login. */
 export async function proxy(request: NextRequest) {
+  if (OPEN.has(request.nextUrl.pathname)) return NextResponse.next();
+
   let response = NextResponse.next({ request });
   const { url, key } = supabaseEnv();
 

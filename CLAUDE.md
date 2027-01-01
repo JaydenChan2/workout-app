@@ -29,6 +29,15 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   transaction. `lib/sync/engine.ts` sends workouts, then check-ins, then sets, then the rest, as upserts.
 - Local databases are per user. Never push one user's rows into another account.
 
+## Guest version
+
+- `/guest` is the same app with no account, for anyone. `proxy.ts` lets it through and it never calls
+  Supabase: `lib/guest/remote.ts` stands in for it, and everything stays in the `workout-guest` database.
+- No AI and no crew. Check `guest` from `useSession()` before showing anything that needs either. The AI
+  routes refuse signed-out requests regardless.
+- `lib/guest/catalog.json` is a copy of the exercises and splits. After changing those in Supabase with a
+  migration, update it too. Its test compares it with the first migration.
+
 ## Weight suggestions and progress
 
 - All suggestion rules live in `lib/progression.ts`: pure, no AI, every rule tested. Agreed details:

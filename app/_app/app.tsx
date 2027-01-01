@@ -2,6 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, type ComponentProps, type ReactNode } from "react";
+import type { Catalog } from "@/lib/db/types";
 import { formatClock, secondsLeft } from "@/lib/workout/timer";
 import { CoachScreen } from "./coach";
 import { CrewScreen } from "./crew";
@@ -22,7 +23,7 @@ const loading = (
   </main>
 );
 
-export function App() {
+export function App({ guestCatalog }: { guestCatalog?: Catalog }) {
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
@@ -30,7 +31,7 @@ export function App() {
   }, []);
 
   return (
-    <AccountProvider fallback={loading}>
+    <AccountProvider fallback={loading} guestCatalog={guestCatalog}>
       <SessionGate fallback={loading}>
         <Screens />
       </SessionGate>
@@ -50,7 +51,7 @@ function Screens() {
 }
 
 function Tabbed({ route }: { route: Route }) {
-  const { db, catalog } = useSession();
+  const { db, catalog, guest } = useSession();
   const active = useLiveQuery(
     async () => (await db.workouts.filter((w) => !w.finished_at).first()) ?? null,
     [db],
@@ -62,16 +63,15 @@ function Tabbed({ route }: { route: Route }) {
     settings: <SettingsScreen />,
     splits: <SplitsScreen />,
     progress: <ProgressScreen />,
-    coach: <CoachScreen />,
     food: <FoodScreen />,
-    crew: <CrewScreen />,
+    ...(!guest && { coach: <CoachScreen />, crew: <CrewScreen /> }),
   };
   return (
     <div className={`desk lg:pl-60 ${resume ? "has-resume" : ""}`}>
       {screens[route] ?? <TodayScreen />}
       <div className="fixed inset-x-0 bottom-0 z-20 lg:inset-y-0 lg:right-auto lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-white/8 lg:bg-surface">
         {resume && <ResumeBar workoutId={resume.id} name={day?.name ?? "Workout"} />}
-        <Tabs route={route} />
+        <Tabs route={route} guest={guest} />
       </div>
     </div>
   );
@@ -114,12 +114,13 @@ const TABS = [
   also: readonly Route[];
 }[];
 
-function Tabs({ route }: { route: Route }) {
+function Tabs({ route, guest }: { route: Route; guest: boolean }) {
+  const tabs = TABS.filter((tab) => !guest || tab.to !== "crew");
   return (
     <nav className="rounded-t-[1.75rem] bg-surface pb-[env(safe-area-inset-bottom)] lg:rounded-none lg:bg-transparent lg:px-3 lg:pt-8">
       <p className="heading mb-6 hidden px-3 lg:block">Workout</p>
-      <div className="mx-auto grid h-(--tabs-h) max-w-lg grid-cols-5 lg:h-auto lg:grid-cols-1 lg:gap-1">
-        {TABS.map(({ to, label, icon, also }) => (
+      <div className="mx-auto grid h-(--tabs-h) max-w-lg auto-cols-fr grid-flow-col lg:h-auto lg:grid-flow-row lg:gap-1">
+        {tabs.map(({ to, label, icon, also }) => (
           <a
             key={to}
             href={`#${to}`}

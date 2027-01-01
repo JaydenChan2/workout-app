@@ -17,7 +17,7 @@ import { WeekStats } from "./week-stats";
 import { WeekStrip } from "./week-strip";
 
 export function TodayScreen() {
-  const { db, catalog, profile } = useSession();
+  const { db, catalog, profile, guest } = useSession();
   const data = useLiveQuery(
     async () => ({
       workouts: await db.workouts.toArray(),
@@ -32,6 +32,12 @@ export function TodayScreen() {
       <main className="screen">
         <h1 className="title">Today</h1>
         <p className="mt-3 text-lg text-muted">Pick a split to see your workouts.</p>
+        {guest && (
+          <p className="mt-3 text-muted">
+            No account needed. Everything stays on this device, so on a phone, add this page to your
+            home screen before you start.
+          </p>
+        )}
         <a href="#splits" className="btn mt-8 primary">
           Choose a split
         </a>

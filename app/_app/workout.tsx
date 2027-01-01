@@ -58,7 +58,7 @@ function ActiveWorkout({
   sets: SetLog[];
   recent: Map<number, PastSession[]>;
 }) {
-  const { catalog, db, runner } = useSession();
+  const { catalog, db, runner, guest } = useSession();
   const plan = workout.plan ?? [];
   const firstOpen = (items: PlanItem[]) =>
     items.findIndex((item) => !isDone(item, setsFor(sets, item.exercise_id).length));
@@ -252,7 +252,7 @@ function ActiveWorkout({
             exercise={exercise}
             start={next}
             setNumber={today.length + 1}
-            onSpeak={voice.start}
+            onSpeak={guest ? null : voice.start}
             onLog={async (weight, reps) => {
               const id = await logSet(db, {
                 workoutId: workout.id,
@@ -468,7 +468,8 @@ function LogPanel({
   exercise: Exercise;
   start: NextSet;
   setNumber: number;
-  onSpeak: () => void;
+  /** Null without AI, which voice needs. */
+  onSpeak: (() => void) | null;
   onLog: (weight: number, reps: number) => Promise<void>;
 }) {
   const [weight, setWeight] = useState(start.weight ?? (isBodyweight(exercise) ? 0 : null));
@@ -497,6 +498,7 @@ function LogPanel({
         onReps={setReps}
       />
       <div className="mt-4 flex gap-2">
+        {onSpeak && (
         <button
           type="button"
           aria-label="Say it"
@@ -516,6 +518,7 @@ function LogPanel({
             <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
           </svg>
         </button>
+        )}
         <button
           type="button"
           onClick={log}

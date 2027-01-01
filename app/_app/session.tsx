@@ -12,6 +12,7 @@ import {
 import { LocalDb } from "@/lib/db/local";
 import type { Catalog, Profile } from "@/lib/db/types";
 import { createClient } from "@/lib/supabase/client";
+import { GUEST_ID, guestRemote } from "@/lib/guest/remote";
 import { SyncRunner } from "@/lib/sync/engine";
 import { supabaseRemote } from "@/lib/sync/supabase-remote";
 
@@ -19,7 +20,12 @@ import { supabaseRemote } from "@/lib/sync/supabase-remote";
 const USER_KEY = "workout.user";
 const RETRY_MS = 30_000;
 
-type Account = { db: LocalDb; runner: SyncRunner };
+type Account = {
+  db: LocalDb;
+  runner: SyncRunner;
+  /** No account: everything stays on this device, with no AI and no crew. */
+  guest: boolean;
+};
 type Session = Account & { catalog: Catalog; profile: Profile };
 
 const AccountContext = createContext<Account | null>(null);
@@ -27,7 +33,17 @@ const SessionContext = createContext<Session | null>(null);
 
 function openAccount(userId: string): Account {
   const db = new LocalDb(userId);
-  return { db, runner: new SyncRunner(db, supabaseRemote(createClient(), userId)) };
+  return { db, runner: new SyncRunner(db, supabaseRemote(createClient(), userId)), guest: false };
+}
+
+function openGuest(catalog: Catalog): Account {
+  const db = new LocalDb(GUEST_ID);
+  return { db, runner: new SyncRunner(db, guestRemote(db, catalog)), guest: true };
+}
+
+export async function eraseGuest({ db }: Account) {
+  await db.delete();
+  window.location.replace("/guest");
 }
 
 export function useAccount(): Account {
@@ -65,15 +81,22 @@ export async function signOut({ db }: Account): Promise<boolean> {
 export function AccountProvider({
   children,
   fallback,
+  guestCatalog,
 }: {
   children: ReactNode;
   fallback: ReactNode;
+  /** Passing this opens the guest version. */
+  guestCatalog?: Catalog;
 }) {
   const [account, setAccount] = useState<Account | null>(null);
 
   useEffect(() => {
     let active = true;
     async function boot() {
+      if (guestCatalog) {
+        setAccount(openGuest(guestCatalog));
+        return;
+      }
       const saved = localStorage.getItem(USER_KEY);
       // Open local data first: this has to work with no signal.
       if (saved) setAccount(openAccount(saved));
@@ -92,7 +115,7 @@ export function AccountProvider({
     return () => {
       active = false;
     };
-  }, []);
+  }, [guestCatalog]);
 
   useEffect(() => {
     if (!account) return;

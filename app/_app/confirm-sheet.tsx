@@ -167,7 +167,7 @@ function EntryCard({
   onChange: (patch: Partial<CardEntry>) => void;
   onRemove?: () => void;
 }) {
-  const { db, catalog } = useSession();
+  const { db, catalog, guest } = useSession();
   const exercise = catalog.exercises.find((e) => e.id === entry.exerciseId);
   const noteId = useId();
   const history = useLiveQuery(
@@ -319,7 +319,9 @@ function EntryCard({
       {entry.note !== null && (
         <div className="mt-1">
           <label htmlFor={noteId} className="text-muted">
-            Note on the last set. Your crew can see it, so put pain on the finish screen.
+            {guest
+              ? "Note on the last set."
+              : "Note on the last set. Your crew can see it, so put pain on the finish screen."}
           </label>
           <input
             id={noteId}

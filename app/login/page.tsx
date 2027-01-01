@@ -75,6 +75,10 @@ export default function LoginPage() {
           {busy ? "Logging in…" : "Log in"}
         </button>
       </form>
+      {/* A full load, so the guest page's own manifest applies. */}
+      <a href="/guest" className="btn mt-3 quiet">
+        Use without an account
+      </a>
     </main>
   );
 }

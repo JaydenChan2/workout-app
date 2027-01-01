@@ -23,7 +23,7 @@ const lb = (value: number) => `${Math.round(value * 10) / 10} lb`;
 const roundLb = (value: number) => `${Math.round(value)} lb`;
 
 export function ProgressScreen() {
-  const { catalog } = useSession();
+  const { catalog, guest } = useSession();
   const history = useHistory();
   if (!history) return null;
   const { lifts, sets, now, bodyweight, lighterWeek } = history;
@@ -34,6 +34,7 @@ export function ProgressScreen() {
         <SyncBadge />
       </div>
       {lighterWeek && <LighterWeekNote exerciseIds={lighterWeek} />}
+      {!guest && (
       <a href="#coach" className="card col-span-full flex min-h-16 items-center justify-between gap-4">
         <span>
           <span className="heading block">Coach</span>
@@ -41,6 +42,7 @@ export function ProgressScreen() {
         </span>
         <Icon name="next" className="size-6 text-muted" />
       </a>
+      )}
       {lifts.length === 0 ? (
         <p className="text-lg text-muted">
           Log your first workout and your lifts, records and weekly sets show up here.

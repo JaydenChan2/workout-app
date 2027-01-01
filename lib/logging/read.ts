@@ -10,6 +10,7 @@ export async function readTyped(
   text: string,
   exercises: Exercise[],
   current: Exercise,
+  useAi = true,
 ): Promise<Reading> {
   const local = parseText(text, exercises, current.id);
   if (local.complete) return { entries: local.entries, message: null };
@@ -19,6 +20,7 @@ export async function readTyped(
     entries: local.entries,
     message: `${reason} Fill in the rest below.`,
   });
+  if (!useAi) return partial("Only part of that was read.");
   if (!navigator.onLine) return partial("You're offline, so only part of that was read.");
   try {
     const response = await fetch("/api/ai/parse-text", {

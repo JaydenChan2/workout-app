@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { setDisplayName } from "@/lib/db/actions";
-import { signOut, usePendingCount, useSession, useSyncStatus } from "./session";
+import { eraseGuest, signOut, usePendingCount, useSession, useSyncStatus } from "./session";
 import { Icon, Sheet } from "./ui";
 
 export function SettingsScreen() {
   const session = useSession();
-  const { catalog, profile, runner } = session;
+  const { catalog, profile, runner, guest } = session;
   const pending = usePendingCount();
   const status = useSyncStatus();
   const [naming, setNaming] = useState(false);
@@ -51,6 +51,10 @@ export function SettingsScreen() {
           <Icon name="next" className="size-5 text-muted" />
         </a>
       </div>
+      {guest ? (
+        <GuestData />
+      ) : (
+        <>
       <section className="card mt-4" aria-label="Sync">
         <p className="text-lg text-muted">{syncText}</p>
         {status === "signed_out" ? (
@@ -80,6 +84,8 @@ export function SettingsScreen() {
           Log out
         </button>
       </div>
+        </>
+      )}
       {naming && <NameSheet onClose={() => setNaming(false)} />}
       {confirming && (
         <Sheet title="Log out?" onClose={() => setConfirming(false)}>
@@ -100,8 +106,47 @@ export function SettingsScreen() {
   );
 }
 
+function GuestData() {
+  const session = useSession();
+  const [erasing, setErasing] = useState(false);
+  return (
+    <>
+      <section className="card mt-4" aria-label="Your data">
+        <h2 className="heading">Saved on this device only</h2>
+        <p className="mt-1 text-muted">
+          There&apos;s no account or backup. Clearing your browser data or losing this device loses
+          your workouts.
+        </p>
+        <p className="mt-3 text-muted">
+          On a phone, add this page to your home screen and log there. Safari can clear sites you
+          haven&apos;t opened in a week.
+        </p>
+      </section>
+      <div className="mt-auto pt-10 lg:mt-0">
+        <button type="button" onClick={() => setErasing(true)} className="btn quiet text-danger">
+          Erase everything
+        </button>
+      </div>
+      {erasing && (
+        <Sheet title="Erase everything?" onClose={() => setErasing(false)}>
+          <p className="text-lg">
+            This deletes every workout, set and meal saved here. It can&apos;t be undone.
+          </p>
+          <button
+            type="button"
+            onClick={() => void eraseGuest(session)}
+            className="btn mt-6 border border-danger text-danger"
+          >
+            Erase it all
+          </button>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 function NameSheet({ onClose }: { onClose: () => void }) {
-  const { db, runner, profile } = useSession();
+  const { db, runner, profile, guest } = useSession();
   const [name, setName] = useState(profile.display_name);
   return (
     <Sheet title="Your name" onClose={onClose} top>
@@ -123,7 +168,7 @@ function NameSheet({ onClose }: { onClose: () => void }) {
           onChange={(event) => setName(event.target.value)}
           className="min-h-14 w-full rounded-xl border border-line bg-bg px-4 text-lg"
         />
-        <p className="mt-2 text-muted">Your crew sees this.</p>
+        {!guest && <p className="mt-2 text-muted">Your crew sees this.</p>}
         <button type="submit" disabled={!name.trim()} className="btn mt-4 primary">
           Save
         </button>

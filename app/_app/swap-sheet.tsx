@@ -23,7 +23,7 @@ export function SwapSheet({
   onSwap: (exerciseId: number) => Promise<void>;
   onClose: () => void;
 }) {
-  const { catalog } = useSession();
+  const { catalog, guest } = useSession();
   const similar = swapOptions(catalog, plan, exercise.id);
   return (
     <Sheet title={`Swap ${exercise.name}`} onClose={onClose}>
@@ -32,7 +32,7 @@ export function SwapSheet({
       {similar.length === 0 && (
         <p className="text-lg">Every similar exercise is already in this workout.</p>
       )}
-      <SomethingElse exercise={exercise} plan={plan} onSwap={onSwap} />
+      {!guest && <SomethingElse exercise={exercise} plan={plan} onSwap={onSwap} />}
     </Sheet>
   );
 }

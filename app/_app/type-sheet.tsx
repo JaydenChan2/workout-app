@@ -22,7 +22,7 @@ export function TypeSheet({
   onClose: () => void;
   onSaved: (last: Saved) => void;
 }) {
-  const { catalog, guest } = useSession();
+  const { catalog, ai } = useSession();
   const [typed, setTyped] = useState(start.slice(0, MAX_TEXT_LENGTH));
   const [reading, setReading] = useState(false);
   const [result, setResult] = useState<Reading | null>(null);
@@ -30,7 +30,7 @@ export function TypeSheet({
   async function read() {
     if (!typed.trim() || reading) return;
     setReading(true);
-    setResult(await readTyped(typed.trim(), catalog.exercises, current, !guest));
+    setResult(await readTyped(typed.trim(), catalog.exercises, current, ai));
     setReading(false);
   }
 
@@ -74,7 +74,7 @@ export function TypeSheet({
         />
         <p className="mt-2 text-muted">
           Leave out the exercise to use {current.name}.
-          {!guest && " Tricky wording goes to Google's AI, so don't type names."}
+          {ai && " Tricky wording goes to Google's AI, so don't type names."}
         </p>
         <button
           type="submit"

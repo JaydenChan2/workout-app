@@ -58,7 +58,7 @@ function ActiveWorkout({
   sets: SetLog[];
   recent: Map<number, PastSession[]>;
 }) {
-  const { catalog, db, runner, guest } = useSession();
+  const { catalog, db, runner, ai } = useSession();
   const plan = workout.plan ?? [];
   const firstOpen = (items: PlanItem[]) =>
     items.findIndex((item) => !isDone(item, setsFor(sets, item.exercise_id).length));
@@ -252,7 +252,7 @@ function ActiveWorkout({
             exercise={exercise}
             start={next}
             setNumber={today.length + 1}
-            onSpeak={guest ? null : voice.start}
+            onSpeak={ai ? voice.start : null}
             onLog={async (weight, reps) => {
               const id = await logSet(db, {
                 workoutId: workout.id,

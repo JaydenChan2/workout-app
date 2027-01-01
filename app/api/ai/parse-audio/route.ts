@@ -1,8 +1,8 @@
 import { parseWorkoutAudio } from "@/lib/ai";
+import { refuseAi } from "@/lib/ai/gate";
 import { aiFailure, fail } from "@/lib/ai/http";
 import { contextSchema } from "@/lib/ai/request";
 import { acceptedAudioType, MAX_CLIP_BYTES } from "@/lib/audio/format";
-import { isSignedIn } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
 
@@ -11,7 +11,8 @@ const MAX_CONTEXT = 20_000;
 
 export async function POST(request: Request) {
   // First, so strangers can't use up the Gemini quota.
-  if (!(await isSignedIn())) return fail(401, "signed_out", "Log in again to use voice.");
+  const refused = await refuseAi();
+  if (refused) return refused;
   if (Number(request.headers.get("content-length")) > MAX_CLIP_BYTES + MAX_CONTEXT) {
     return fail(413, "too_large", "That clip is too long.");
   }

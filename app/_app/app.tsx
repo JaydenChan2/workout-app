@@ -57,7 +57,7 @@ function Screens() {
 }
 
 function Tabbed({ route }: { route: Route }) {
-  const { db, catalog, guest } = useSession();
+  const { db, catalog, guest, ai } = useSession();
   const active = useLiveQuery(
     async () => (await db.workouts.filter((w) => !w.finished_at).first()) ?? null,
     [db],
@@ -72,7 +72,8 @@ function Tabbed({ route }: { route: Route }) {
     history: <HistoryScreen />,
     day: <DayScreen />,
     food: <FoodScreen />,
-    ...(!guest && { coach: <CoachScreen />, crew: <CrewScreen /> }),
+    ...(ai && { coach: <CoachScreen /> }),
+    ...(!guest && { crew: <CrewScreen /> }),
   };
   return (
     <div className={`desk lg:pl-60 ${resume ? "has-resume" : ""}`}>

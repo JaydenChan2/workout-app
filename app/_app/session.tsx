@@ -26,7 +26,12 @@ type Account = {
   /** No account: everything stays on this device, with no AI and no crew. */
   guest: boolean;
 };
-type Session = Account & { catalog: Catalog; profile: Profile };
+type Session = Account & {
+  catalog: Catalog;
+  profile: Profile;
+  /** Whether to show anything that uses AI. */
+  ai: boolean;
+};
 
 const AccountContext = createContext<Account | null>(null);
 const SessionContext = createContext<Session | null>(null);
@@ -154,13 +159,22 @@ export function SessionGate({ children, fallback }: { children: ReactNode; fallb
   const { db } = account;
   const status = useSyncStatus();
   const loaded = useLiveQuery(
-    async () => ({ catalog: await db.getMeta("catalog"), profile: await db.getMeta("profile") }),
+    async () => ({
+      catalog: await db.getMeta("catalog"),
+      profile: await db.getMeta("profile"),
+      canUseAi: await db.getMeta("canUseAi"),
+    }),
     [db],
   );
   if (loaded?.catalog && loaded.profile) {
     return (
       <SessionContext.Provider
-        value={{ ...account, catalog: loaded.catalog, profile: loaded.profile }}
+        value={{
+          ...account,
+          catalog: loaded.catalog,
+          profile: loaded.profile,
+          ai: !account.guest && loaded.canUseAi === true,
+        }}
       >
         {children}
       </SessionContext.Provider>

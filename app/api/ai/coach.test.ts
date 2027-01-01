@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-const server = vi.hoisted(() => ({ isSignedIn: vi.fn(), savedReview: vi.fn() }));
+const server = vi.hoisted(() => ({ isSignedIn: vi.fn(), mayUseAi: vi.fn(), savedReview: vi.fn() }));
 const ai = vi.hoisted(() => ({ reviewWeek: vi.fn(), askHistory: vi.fn(), suggestSwap: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => server);
 vi.mock("@/lib/ai", () => ai);
@@ -25,6 +25,7 @@ const send = (route: typeof ask, body: unknown) =>
 
 beforeEach(() => {
   server.isSignedIn.mockReset().mockResolvedValue(true);
+  server.mayUseAi.mockReset().mockResolvedValue(true);
   server.savedReview.mockReset().mockResolvedValue(null);
   for (const fn of Object.values(ai)) fn.mockReset().mockResolvedValue({ ok: true });
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -39,6 +40,8 @@ const routes = [
 test.each(routes)("%s: signed-out and malformed requests never reach Gemini", async (_, route, fn, body) => {
   server.isSignedIn.mockResolvedValueOnce(false);
   expect((await send(route, body)).status).toBe(401);
+  server.mayUseAi.mockResolvedValueOnce(false);
+  expect((await send(route, body)).status).toBe(403);
   expect((await send(route, {})).status).toBe(400);
   expect((await send(route, { ...body, junk: "a".repeat(80_001) })).status).toBe(400);
   expect(fn).not.toHaveBeenCalled();

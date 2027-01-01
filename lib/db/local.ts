@@ -39,6 +39,8 @@ type MetaRow =
   | { key: "profile"; value: Profile }
   | { key: "proteinTarget"; value: number }
   | { key: "crew"; value: Crew }
+  /** Missing until the first check. */
+  | { key: "canUseAi"; value: boolean }
   | { key: "rest"; value: RestTimer }
   | { key: "skipped"; value: SkippedDays }
   /** Saved or skipped the first-run questions. */

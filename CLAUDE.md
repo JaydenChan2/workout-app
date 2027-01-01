@@ -35,10 +35,18 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   Supabase: `lib/guest/remote.ts` stands in for it, and everything stays in the `workout-guest` database.
 - First opening asks for a name and protein target (`setup.tsx`). Accounts see it while the name is still
   the database's "New lifter".
-- No AI and no crew. Check `guest` from `useSession()` before showing anything that needs either. The AI
+- No AI and no crew. Check `ai` from `useSession()` before showing anything with AI, and `guest` before anything with a crew. The AI
   routes refuse signed-out requests regardless.
 - `lib/guest/catalog.json` is a copy of the exercises and splits. After changing those in Supabase with a
   migration, update it too. Its test compares it with the migrations.
+
+## Accounts
+
+- Anyone can sign up on `/login`. This needs two Supabase settings: new sign-ups on, "Confirm email" off,
+  since the free plan can't email people outside the project. It also means no password resets by email.
+- Signing up doesn't give AI. `can_use_ai()` in the database allows the accounts in `private.ai_accounts`
+  and their crews. Every AI route calls `refuseAi()` first, and the app hides AI when `ai` from
+  `useSession()` is false.
 
 ## Weight suggestions and progress
 
@@ -124,7 +132,7 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
 - Weight suggestions are plain code, not AI.
 - AI never saves or changes anything until the user confirms.
 - `GEMINI_API_KEY` is server-only. No Supabase service role key anywhere; RLS does access control.
-- Every AI route checks for a signed-in user first.
+- Every AI route checks for a signed-in user who is allowed AI first (`refuseAi`).
 - Never send names, emails or user ids to Gemini. Never store or log audio or transcripts.
 - All Gemini calls live in `lib/ai/index.ts`: one attempt, no retries.
 - Never ask for secrets in chat. They go in `.env.local` and Vercel.

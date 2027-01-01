@@ -20,6 +20,7 @@ export function guestRemote(db: LocalDb, catalog: Catalog): Remote {
     crewCode: noCrew,
     joinCrew: noCrew,
     leaveCrew: noCrew,
+    canUseAi: async () => false,
     pull: async () => ({
       catalog,
       profile: (await db.getMeta("profile")) ?? {

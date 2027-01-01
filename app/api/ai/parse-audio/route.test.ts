@@ -1,8 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 const isSignedIn = vi.hoisted(() => vi.fn());
+const mayUseAi = vi.hoisted(() => vi.fn());
 const parseWorkoutAudio = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/supabase/server", () => ({ isSignedIn }));
+vi.mock("@/lib/supabase/server", () => ({ isSignedIn, mayUseAi }));
 vi.mock("@/lib/ai", () => ({ parseWorkoutAudio }));
 
 import { AiError } from "@/lib/ai/errors";
@@ -22,6 +23,7 @@ const clip = (type = "audio/mp4;codecs=mp4a.40.2", size = 3) => new Blob([new Ui
 
 beforeEach(() => {
   isSignedIn.mockReset().mockResolvedValue(true);
+  mayUseAi.mockReset().mockResolvedValue(true);
   parseWorkoutAudio.mockReset().mockResolvedValue({ transcript: "", entries: [] });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });

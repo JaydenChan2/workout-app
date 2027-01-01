@@ -29,6 +29,14 @@ export async function isSignedIn(): Promise<boolean> {
   return !error && Boolean(data?.claims);
 }
 
+/** Anyone can sign up, so AI is limited to approved accounts and their crews. Throws if it can't tell. */
+export async function mayUseAi(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("can_use_ai").abortSignal(AbortSignal.timeout(5_000));
+  if (error) throw new Error("Couldn't check AI access");
+  return data === true;
+}
+
 /** This person's saved review for that week, if there is one. Row level security limits it to their own. */
 export async function savedReview(weekStart: string): Promise<unknown> {
   const supabase = await createClient();

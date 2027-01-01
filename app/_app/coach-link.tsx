@@ -3,10 +3,10 @@
 import { useSession } from "./session";
 import { Icon } from "./ui";
 
-/** The way to the coach. Hidden without an account, which the AI needs. */
+/** The way to the coach. Hidden from anyone who can't use the AI. */
 export function CoachLink() {
-  const { guest } = useSession();
-  if (guest) return null;
+  const { ai } = useSession();
+  if (!ai) return null;
   return (
     <a href="#coach" className="card col-span-full flex min-h-16 items-center justify-between gap-4">
       <span>

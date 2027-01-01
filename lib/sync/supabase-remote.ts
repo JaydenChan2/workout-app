@@ -176,6 +176,11 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
       unwrap(await supabase.rpc("leave_crew").abortSignal(limit()));
     },
 
+    async canUseAi() {
+      await checkSession();
+      return unwrap<boolean>(await supabase.rpc("can_use_ai").abortSignal(limit()));
+    },
+
     async pull() {
       await checkSession();
       const since = historyStart();

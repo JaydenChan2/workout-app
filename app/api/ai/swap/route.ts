@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { suggestSwap } from "@/lib/ai";
+import { refuseAi } from "@/lib/ai/gate";
 import { aiFailure, fail, readBody } from "@/lib/ai/http";
 import { questionSchema } from "@/lib/coach/schema";
-import { isSignedIn } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
 
@@ -15,7 +15,8 @@ const bodySchema = z.object({
 
 export async function POST(request: Request) {
   // First, so strangers can't use up the Gemini quota.
-  if (!(await isSignedIn())) return fail(401, "signed_out", "Log in again to use this.");
+  const refused = await refuseAi();
+  if (refused) return refused;
   const body = await readBody(request, bodySchema, 20_000);
   if (!body) return fail(400, "bad_request", "Couldn't read that.");
   try {

@@ -128,8 +128,8 @@ export function Invite() {
         <>
           <p className="numeral mt-3 text-center text-4xl tracking-wider whitespace-nowrap select-all min-[24rem]:text-5xl">{spaced(code)}</p>
           <p className="mt-3 text-muted">
-            They need an account first. Works once, for one person, and then you can see each
-            other&apos;s lifts.
+            They can sign up from your link. The code works once, for one person, and then you can see
+            each other&apos;s lifts.
           </p>
           <button type="button" onClick={() => void send()} className="btn mt-4 primary">
             Send invite

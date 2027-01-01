@@ -68,6 +68,11 @@ class FakeServer implements Remote {
   async leaveCrew() {
     await this.enter("leave");
   }
+  ai = false;
+  async canUseAi() {
+    await this.enter("ai");
+    return this.ai;
+  }
   async pull(): Promise<Snapshot> {
     await this.enter("pull");
     return structuredClone({
@@ -415,4 +420,27 @@ test("crew requests report problems instead of throwing, and leaving clears thei
   server.before = () => {};
   expect(await runner.leaveCrew()).toMatchObject({ ok: true });
   expect(await db.getMeta("crew")).toBeUndefined();
+});
+
+test("joining or leaving a crew rechecks AI access, and a failed check keeps the last answer", async () => {
+  const runner = new SyncRunner(db, server);
+  await runner.run();
+  expect(await db.getMeta("canUseAi")).toBe(false);
+  server.ai = true;
+  await runner.joinCrew("nope");
+  expect(await db.getMeta("canUseAi")).toBe(false);
+  await runner.joinCrew("ABCD2345");
+  expect(await db.getMeta("canUseAi")).toBe(true);
+
+  server.ai = false;
+  server.before = (call) => {
+    if (call === "ai") throw new SyncError("rejected", "missing function");
+  };
+  const next = new SyncRunner(db, server);
+  await next.run();
+  expect(next.status).toBe("idle");
+  expect(await db.getMeta("canUseAi")).toBe(true);
+  server.before = () => {};
+  await next.leaveCrew();
+  expect(await db.getMeta("canUseAi")).toBe(false);
 });

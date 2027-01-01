@@ -49,6 +49,7 @@ export interface Remote {
   crewCode(): Promise<string>;
   joinCrew(code: string): Promise<JoinResult>;
   leaveCrew(): Promise<void>;
+  canUseAi(): Promise<boolean>;
 }
 
 export type JoinResult = "joined" | "not_found" | "same_crew" | "in_a_crew";
@@ -220,13 +221,25 @@ export class SyncRunner {
 
   // These need signal, so they aren't queued like everything else.
   crewCode = () => this.attempt(() => this.remote.crewCode());
-  joinCrew = (code: string) => this.attempt(() => this.remote.joinCrew(code));
+  joinCrew = (code: string) =>
+    this.attempt(async () => {
+      const result = await this.remote.joinCrew(code);
+      if (result === "joined") await this.refreshAi();
+      return result;
+    });
   leaveCrew = () =>
     this.attempt(async () => {
       await this.remote.leaveCrew();
       // Their lifts shouldn't stay on this phone.
       await this.db.meta.delete("crew");
+      await this.refreshAi();
     });
+
+  /** Only decides which buttons show, since the server checks too. So a failure keeps the last answer. */
+  private async refreshAi() {
+    const allowed = await this.remote.canUseAi().catch(() => null);
+    if (allowed !== null) await this.db.setMeta("canUseAi", allowed);
+  }
 
   private async attempt<T>(action: () => Promise<T>): Promise<Attempt<T>> {
     try {
@@ -250,6 +263,7 @@ export class SyncRunner {
         if (!this.pulled) {
           await pull(this.db, this.remote);
           this.pulled = true;
+          await this.refreshAi();
         }
         if (rejected) throw rejected;
       } while (this.again);

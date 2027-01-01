@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { parseWorkoutText } from "@/lib/ai";
+import { refuseAi } from "@/lib/ai/gate";
 import { aiFailure, fail } from "@/lib/ai/http";
 import { contextSchema } from "@/lib/ai/request";
 import { MAX_TEXT_LENGTH } from "@/lib/logging/limits";
-import { isSignedIn } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
 
@@ -14,7 +14,8 @@ const bodySchema = contextSchema.extend({
 
 export async function POST(request: Request) {
   // First, so strangers can't use up the Gemini quota.
-  if (!(await isSignedIn())) return fail(401, "signed_out", "Log in again to use this.");
+  const refused = await refuseAi();
+  if (refused) return refused;
 
   const raw = await request.text();
   if (raw.length > MAX_BODY) return fail(413, "too_large", "That's too long.");

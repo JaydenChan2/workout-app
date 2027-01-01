@@ -12,17 +12,28 @@ A gym tracker that works without signal. Log a set in two taps.
 
 ## Features
 
-- **Offline first**: Sets save on your phone and sync when you have signal
-- **Next weight**: Worked out from your past sets and how hard they felt
-- **Fast logging**: Tap, type or talk. You confirm before AI saves anything
-- **Progress**: Muscle map, lift charts, PRs and weekly sets
-- **Crews**: See a friend's lifts and keep a streak together
-- **AI coach**: Weekly reviews and questions about your training
-- **Also**: protein tracking, seven splits and exercise swaps
+<table>
+<tr>
+<td width="50%" valign="top"><h3>📶 Works offline</h3>Sets save on your phone first, then sync when you have signal.</td>
+<td width="50%" valign="top"><h3>🎯 Picks your next weight</h3>Based on your past sets and how hard they felt.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>🎙️ Tap, type or talk</h3>Say “same again” and it fills in the set. You confirm before it saves.</td>
+<td width="50%" valign="top"><h3>🔥 Shows what you've trained</h3>A muscle map, lift charts, PRs and weekly sets.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>🤝 Better with a friend</h3>See each other's lifts and keep a weekly streak.</td>
+<td width="50%" valign="top"><h3>🧠 Coach that knows your numbers</h3>Get a weekly review, or ask about your training.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>🔁 Machine taken?</h3>Swap to a similar exercise in two taps.</td>
+<td width="50%" valign="top"><h3>🍗 Protein tracking</h3>Add a meal in one tap and see what's left today.</td>
+</tr>
+</table>
 
 ## Built with
 
-Next.js, React, TypeScript, Tailwind, Supabase, Dexie, Gemini and Vitest
+![Next.js](https://img.shields.io/badge/Next.js-33333a?style=for-the-badge&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-33333a?style=for-the-badge&logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-33333a?style=for-the-badge&logo=typescript&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-33333a?style=for-the-badge&logo=tailwindcss&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-33333a?style=for-the-badge&logo=supabase&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini-33333a?style=for-the-badge&logo=googlegemini&logoColor=white) ![Vitest](https://img.shields.io/badge/Vitest-33333a?style=for-the-badge&logo=vitest&logoColor=white)
 
 ## Run it locally
 

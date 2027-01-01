@@ -1,24 +1,28 @@
+<div align="center">
+
 # Workout
 
-A phone-first gym tracker. Open it, see today's workout, and log each set in two taps.
+A gym tracker that works without signal. Log a set in two taps.
 
-**[Try it without an account](https://workout-app-ebon-ten.vercel.app/guest)**
+**[Watch the demo](https://www.youtube.com/watch?v=9DSXm5MzP88)** &nbsp;·&nbsp; **[Try it, no account needed](https://workout-app-ebon-ten.vercel.app/guest)**
 
-[![Watch the demo](docs/demo.jpg)](docs/demo.mp4)
+<a href="https://www.youtube.com/watch?v=9DSXm5MzP88"><img src="docs/screens.png" alt="Today's workout, logging a set, the muscle map and the crew streak"></a>
+
+</div>
 
 ## Features
 
-- **Works offline.** Sets save on your phone and sync when you have signal.
-- **Suggests your next weight** from your past sets and how hard they felt.
-- **Logs by tap, text or voice.** Nothing from AI saves until you confirm.
-- **Shows your progress:** muscle map, lift charts, PRs and weekly sets.
-- **Crews:** see a friend's lifts and keep a shared streak.
-- **AI coach:** weekly reviews and questions about your training.
-- **Protein tracking**, seven splits, and exercise swaps.
+- **Offline first**: Sets save on your phone and sync when you have signal
+- **Next weight**: Worked out from your past sets and how hard they felt
+- **Fast logging**: Tap, type or talk. You confirm before AI saves anything
+- **Progress**: Muscle map, lift charts, PRs and weekly sets
+- **Crews**: See a friend's lifts and keep a streak together
+- **AI coach**: Weekly reviews and questions about your training
+- **Also**: protein tracking, seven splits and exercise swaps
 
-## Stack
+## Built with
 
-Next.js, React, TypeScript, Tailwind, Supabase (Postgres and Auth), Dexie (IndexedDB), Gemini, Vitest
+Next.js, React, TypeScript, Tailwind, Supabase, Dexie, Gemini and Vitest
 
 ## Run it locally
 
@@ -31,15 +35,11 @@ npm install
 npm run dev
 ```
 
-To allow sign-ups, turn on new users and turn off "Confirm email" in Supabase's Auth settings.
+For sign-ups, turn on new users and turn off "Confirm email" in Supabase. AI is limited to accounts made
+before the last migration and their crews.
 
-Only accounts made before the last migration, and people in their crews, can use AI. Everything else
-works without it.
-
-## Checks
+Run the checks with:
 
 ```bash
-npm run typecheck
-npm run lint
-npm test
+npm run typecheck && npm run lint && npm test
 ```

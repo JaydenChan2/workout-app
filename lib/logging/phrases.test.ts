@@ -81,9 +81,9 @@ describe("read without AI", () => {
     ["RDLs 185x10", "romanian-deadlift 185x10"],
     ["incline curls 25x12", "incline-db-curl 25x12"],
     ["calf 90x15", "calf-raise 90x15"],
-    ["db bench 60x8", "ASK AI"],
-    ["machine press 100x10", "pick:machine-chest-press|machine-shoulder-press 100x10"],
-    ["row 100x10", "pick:chest-supported-row|seated-cable-row|one-arm-db-row 100x10"],
+    ["db bench 60x8", "db-bench-press 60x8"],
+    ["machine press 100x10", "pick:machine-chest-press|machine-shoulder-press|smith-incline-press|smith-shoulder-press 100x10"],
+    ["row 100x10", "pick:chest-supported-row|seated-cable-row|one-arm-db-row|machine-row|cable-upright-row 100x10"],
     ["270 3x12", "leg-press 270x12 270x12 270x12"],
     ["bench 135x8 and lat pulldown 120x10", "bench-press 135x8 + lat-pulldown 120x10"],
     ["squat 225x5, leg curl 90x12", "back-squat 225x5 + leg-curl 90x12"],
@@ -117,7 +117,10 @@ describe("left to AI instead of guessing", () => {
 test("matches exact names first and never picks between ties", () => {
   const find = (text: string) => matchExercise(text, exercises).map(slug);
   expect(find("Leg Curl")).toEqual(["leg-curl"]);
-  expect(find("lateral")).toEqual(["db-lateral-raise", "cable-lateral-raise"]);
+  expect(find("lateral raise")).toEqual(["db-lateral-raise"]);
+  expect(find("lateral")).toEqual([
+    "db-lateral-raise", "cable-lateral-raise", "machine-lateral-raise", "seated-db-lateral-raise",
+  ]);
   expect(find("xyz")).toEqual([]);
 });
 

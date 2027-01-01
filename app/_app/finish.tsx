@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import { discardEmptyWorkout, finishWorkout } from "@/lib/db/actions";
 import { targetsOf } from "@/lib/muscles";
-import { isDone } from "@/lib/workout/plan";
+import { completion, daysOf, nextDay } from "@/lib/workout/plan";
 import { go } from "./hooks";
 import { BodyMap } from "./body-map";
 import { MuscleKey } from "./muscle-sheet";
 import { PainAdvice } from "./pain-advice";
 import { useSession } from "./session";
 import { BackLink, Icon, Ring, Scale } from "./ui";
-import { setsFor, useActiveWorkout } from "./workout";
+import { useActiveWorkout } from "./workout";
 
 export function FinishScreen() {
   const { db, runner, catalog } = useSession();
@@ -23,10 +23,9 @@ export function FinishScreen() {
   if (!active) return null;
 
   const { workout, sets } = active;
-  const unfinished = (workout.plan ?? []).filter(
-    (item) => !isDone(item, setsFor(sets, item.exercise_id).length),
-  ).length;
-  const planned = Math.max(1, (workout.plan ?? []).reduce((sum, item) => sum + item.sets, 0));
+  const { done, total, unfinished } = completion(workout.plan, sets);
+  const split = catalog.split_days.find((d) => d.id === workout.split_day_id)?.split_id ?? null;
+  const upNext = nextDay(daysOf(catalog, split), workout.split_day_id);
   const trained = catalog.exercises.filter((e) => sets.some((set) => set.exercise_id === e.id));
   const worked = targetsOf(trained);
   const last = Math.max(...sets.map((set) => Date.parse(set.logged_at)));
@@ -73,14 +72,35 @@ export function FinishScreen() {
     <main className="screen aura pb-0 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_auto_auto_1fr] lg:gap-x-8">
       {back}
       <div className="relative col-span-full -mt-4 flex flex-col items-center pt-10 text-center">
-        <Ring value={sets.length / planned} className="size-32">
-          <Icon name="check" className="size-14" />
+        <Ring value={total ? done / total : 1} className="size-32">
+          {unfinished ? (
+            <p className="text-center text-muted">
+              <span className="numeral block text-4xl text-text">{done}</span>
+              of {total} sets
+            </p>
+          ) : (
+            <Icon name="check" className="size-14" />
+          )}
         </Ring>
-        <h1 className="relative mt-7 title">{unfinished ? "Finish workout" : "Training complete!"}</h1>
+        <h1 className="relative mt-7 title text-balance">{unfinished ? "Finish later or move on?" : "Training complete!"}</h1>
         {unfinished > 0 && (
-          <p className="mt-1 text-lg text-muted">
-            {unfinished} {unfinished === 1 ? "exercise isn't" : "exercises aren't"} finished.
-          </p>
+          <>
+            <p className="mt-1 text-lg text-balance text-muted">
+              {unfinished} {unfinished === 1 ? "exercise isn't" : "exercises aren't"} finished. Keep
+              this open to come back to, or save it as it is
+              {upNext && ` and go to ${upNext.name} next`}.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                void db.meta.delete("rest");
+                go("");
+              }}
+              className="btn mt-5 quiet lg:max-w-sm"
+            >
+              Finish later
+            </button>
+          </>
         )}
       </div>
       <section className="card mt-6 lg:row-span-4 lg:self-start" aria-label="Workout summary">
@@ -125,7 +145,7 @@ export function FinishScreen() {
           onClick={() => void leave(finishWorkout(db, workout.id, { effort, painNote }))}
           className="btn min-h-18 text-xl primary"
         >
-          Save workout
+          {unfinished ? "Save and move on" : "Save workout"}
         </button>
       </div>
     </main>

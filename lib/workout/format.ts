@@ -4,7 +4,12 @@ export const MIN_WEIGHT = -300;
 export const MAX_WEIGHT = 2000;
 export const MAX_REPS = 200;
 
-const BODYWEIGHT = new Set(["pull-up", "hanging-knee-raise"]);
+const BODYWEIGHT = new Set(["pull-up", "hanging-knee-raise", "back-extension", "decline-crunch"]);
+const BARBELL = new Set(["bench-press", "back-squat", "romanian-deadlift", "hip-thrust"]);
+const BAR_LB = 45;
+
+/** The empty bar, for lifts that can't start any lighter. Null for everything else. */
+export const barWeight = (exercise: Exercise) => (BARBELL.has(exercise.slug) ? BAR_LB : null);
 
 /** Zero is a real weight for these: it means bodyweight only. */
 export const isBodyweight = (exercise: Exercise) => BODYWEIGHT.has(exercise.slug);

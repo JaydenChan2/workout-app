@@ -1,9 +1,6 @@
 "use client";
 
-import type { Exercise } from "@/lib/db/types";
-import { listMuscles, targetsOf, type Targets } from "@/lib/muscles";
-import { BodyMap } from "./body-map";
-import { Sheet } from "./ui";
+import { listMuscles, type Targets } from "@/lib/muscles";
 
 /** What the two colours mean, with the muscles named so colour is never the only clue. */
 export function MuscleKey({ targets }: { targets: Targets }) {
@@ -23,15 +20,5 @@ export function MuscleKey({ targets }: { targets: Targets }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-export function MuscleSheet({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
-  const targets = targetsOf([exercise]);
-  return (
-    <Sheet title={exercise.name} onClose={onClose}>
-      <BodyMap targets={targets} className="h-80" />
-      <MuscleKey targets={targets} />
-    </Sheet>
   );
 }

@@ -40,7 +40,9 @@ type MetaRow =
   | { key: "proteinTarget"; value: number }
   | { key: "crew"; value: Crew }
   | { key: "rest"; value: RestTimer }
-  | { key: "skipped"; value: SkippedDays };
+  | { key: "skipped"; value: SkippedDays }
+  /** Saved or skipped the first-run questions. */
+  | { key: "setupDone"; value: boolean };
 export type MetaKey = MetaRow["key"];
 export type MetaValue<K extends MetaKey> = Extract<MetaRow, { key: K }>["value"];
 

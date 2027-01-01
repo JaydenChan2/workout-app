@@ -24,12 +24,15 @@ export function SwapSheet({
   onClose: () => void;
 }) {
   const { catalog, guest } = useSession();
-  const similar = swapOptions(catalog, plan, exercise.id);
+  const options = swapOptions(catalog, plan, exercise.id);
   return (
     <Sheet title={`Swap ${exercise.name}`} onClose={onClose}>
       <p className="mb-3 text-muted">Just for this workout.</p>
-      <Choices picks={similar.map((option) => ({ exercise: option, reason: null }))} onSwap={onSwap} />
-      {similar.length === 0 && (
+      <Choices picks={options.map((option) => ({
+          exercise: option,
+          reason: option.swap_group === exercise.swap_group ? null : "Different movement, same main muscle",
+        }))} onSwap={onSwap} />
+      {options.length === 0 && (
         <p className="text-lg">Every similar exercise is already in this workout.</p>
       )}
       {!guest && <SomethingElse exercise={exercise} plan={plan} onSwap={onSwap} />}

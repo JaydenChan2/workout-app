@@ -168,12 +168,27 @@ export async function updateSet(
   });
 }
 
+/** Call inside a transaction. The server removes the check-in along with the workout. */
+async function removeWorkout(db: LocalDb, workoutId: string) {
+  await db.workouts.delete(workoutId);
+  await db.workout_checkins.delete(workoutId);
+  await db.outbox.delete(`workout_checkins:${workoutId}`);
+  await db.queue("workouts", workoutId, "delete");
+}
+
+/** Deleting the only set of a finished workout deletes the workout too. */
 export async function deleteSet(db: LocalDb, id: string): Promise<void> {
-  await db.transaction("rw", [db.set_logs, db.outbox], async () => {
+  await db.transaction("rw", [db.set_logs, db.workouts, db.workout_checkins, db.outbox], async () => {
     const set = await db.set_logs.get(id);
     if (!set) return;
     await db.set_logs.delete(id);
     await db.queue("set_logs", id, "delete");
+    // A finished workout with nothing in it would be hidden but still move the split along.
+    const finished = (await db.workouts.get(set.workout_id))?.finished_at;
+    if (finished && !(await db.set_logs.where({ workout_id: set.workout_id }).count())) {
+      await removeWorkout(db, set.workout_id);
+      return;
+    }
     const later = await db.set_logs
       .where({ workout_id: set.workout_id })
       .filter((s) => s.exercise_id === set.exercise_id && s.set_number > set.set_number)
@@ -220,6 +235,16 @@ export async function finishWorkout(
   });
 }
 
+/** Opens a workout saved partway, to carry on. Does nothing while another one is open. */
+export async function reopenWorkout(db: LocalDb, workoutId: string): Promise<void> {
+  await db.transaction("rw", [db.workouts, db.outbox], async () => {
+    if (await db.workouts.filter((workout) => !workout.finished_at).first()) return;
+    if (await db.workouts.update(workoutId, { finished_at: null })) {
+      await db.queue("workouts", workoutId);
+    }
+  });
+}
+
 /** Only for a workout started by mistake: does nothing once a set is logged. */
 export async function discardEmptyWorkout(db: LocalDb, workoutId: string): Promise<void> {
   await db.transaction(
@@ -227,10 +252,7 @@ export async function discardEmptyWorkout(db: LocalDb, workoutId: string): Promi
     [db.workouts, db.workout_checkins, db.set_logs, db.meta, db.outbox],
     async () => {
       if (await db.set_logs.where({ workout_id: workoutId }).count()) return;
-      await db.workouts.delete(workoutId);
-      await db.workout_checkins.delete(workoutId);
-      await db.outbox.delete(`workout_checkins:${workoutId}`);
-      await db.queue("workouts", workoutId, "delete");
+      await removeWorkout(db, workoutId);
       await db.meta.delete("rest");
     },
   );
@@ -284,12 +306,14 @@ export async function setDisplayName(db: LocalDb, name: string): Promise<void> {
 
 type ProteinInput = { meal: string | null; protein_g: number };
 
-export async function logProtein(db: LocalDb, date: string, input: ProteinInput): Promise<void> {
+/** Returns the new id, so the entry can be undone. */
+export async function logProtein(db: LocalDb, date: string, input: ProteinInput): Promise<string> {
+  const id = timeOrderedId();
   await db.transaction("rw", [db.protein_logs, db.outbox], async () => {
-    const id = timeOrderedId();
     await db.protein_logs.add({ id, logged_on: date, ...input });
     await db.queue("protein_logs", id);
   });
+  return id;
 }
 
 export async function updateProtein(db: LocalDb, id: string, input: ProteinInput): Promise<void> {
@@ -309,6 +333,19 @@ export async function setProteinTarget(db: LocalDb, grams: number): Promise<void
   await db.transaction("rw", [db.meta, db.outbox], async () => {
     await db.setMeta("proteinTarget", clampTarget(grams));
     await db.queue("protein_targets", "me");
+  });
+}
+
+/** The first-run answers, saved together. Anything left blank stays as it was. */
+export async function saveSetup(
+  db: LocalDb,
+  input: { name: string; bodyweight: number | null; proteinTarget: number | null; today: string },
+): Promise<void> {
+  await db.transaction("rw", [db.meta, db.bodyweight_logs, db.outbox], async () => {
+    await setDisplayName(db, input.name);
+    if (input.bodyweight !== null) await logBodyweight(db, input.today, input.bodyweight);
+    if (input.proteinTarget !== null) await setProteinTarget(db, input.proteinTarget);
+    await db.setMeta("setupDone", true);
   });
 }
 

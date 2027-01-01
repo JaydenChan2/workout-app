@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { deleteProtein, logProtein, setProteinTarget, updateProtein } from "@/lib/db/actions";
 import type { ProteinLog } from "@/lib/db/types";
 import {
@@ -20,6 +20,7 @@ import { Sheet, Stepper, SyncBadge } from "./ui";
 
 const QUICK = [10, 20, 30, 40];
 const RECENT_SHOWN = 6;
+const UNDO_MS = 8000;
 const field =
   "min-h-14 w-full min-w-0 rounded-xl border border-line bg-bg px-4 text-lg placeholder:text-muted";
 
@@ -34,6 +35,12 @@ export function FoodScreen() {
   const today = useToday();
   const [editing, setEditing] = useState<ProteinLog | null>(null);
   const [changingTarget, setChangingTarget] = useState(false);
+  const [added, setAdded] = useState<{ id: string; grams: number } | null>(null);
+  useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => setAdded(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [added]);
   const food = useLiveQuery(async () => {
     const [logs, target, weighIn] = await Promise.all([
       db.protein_logs.toArray(),
@@ -50,7 +57,14 @@ export function FoodScreen() {
   const recent = recentMeals(food.logs, RECENT_SHOWN);
 
   async function add(meal: string | null, protein_g: number) {
-    await logProtein(db, localDate(), { meal, protein_g });
+    const id = await logProtein(db, localDate(), { meal, protein_g });
+    setAdded({ id, grams: protein_g });
+    void runner.run();
+  }
+
+  async function undo(id: string) {
+    await deleteProtein(db, id);
+    setAdded(null);
     void runner.run();
   }
 
@@ -70,12 +84,12 @@ export function FoodScreen() {
         <div className="flex items-end justify-between gap-4">
           <p role="status" className="text-xl">
             <span className="numeral text-7xl">{total}</span>{" "}
-            {target === null ? "g protein today" : `of ${target} g protein`}
+            {target === null ? "g protein today" : `/ ${target} g protein`}
           </p>
           <button
             type="button"
             onClick={() => setChangingTarget(true)}
-            className="min-h-12 shrink-0 rounded-xl quiet px-4 font-semibold"
+            className={`min-h-12 shrink-0 rounded-xl px-4 font-semibold ${target === null ? "primary" : "quiet"}`}
           >
             {target === null ? "Set target" : "Target"}
           </button>
@@ -148,6 +162,19 @@ export function FoodScreen() {
         <TargetSheet target={target} weight={food.weight} onClose={() => setChangingTarget(false)} />
       )}
       {editing && <EditSheet key={editing.id} log={editing} onClose={() => setEditing(null)} />}
+      <div
+        role="status"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabs-space)-1.25rem)] z-10 mx-auto max-w-lg px-4 lg:left-60"
+      >
+        {added && (
+          <p className="pointer-events-auto flex items-center justify-between gap-4 rounded-2xl bg-raised py-1 pr-1 pl-5 text-lg font-semibold shadow-lg shadow-black/50">
+            Added {added.grams} g
+            <button type="button" onClick={() => void undo(added.id)} className="min-h-12 px-5 underline underline-offset-4">
+              Undo
+            </button>
+          </p>
+        )}
+      </div>
     </main>
   );
 }

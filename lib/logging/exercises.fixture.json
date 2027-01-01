@@ -7,7 +7,8 @@
   "swap_group": "chest-press",
   "aliases": [
    "bench",
-   "flat bench"
+   "flat bench",
+   "bench press"
   ],
   "weight_step_lb": 5.0
  },
@@ -350,7 +351,8 @@
   "swap_group": "calves",
   "aliases": [
    "calves",
-   "calf raises"
+   "calf raises",
+   "calf"
   ],
   "weight_step_lb": 5.0
  },
@@ -362,7 +364,8 @@
   "swap_group": "abs",
   "aliases": [
    "abs",
-   "crunches"
+   "crunches",
+   "crunch"
   ],
   "weight_step_lb": 5.0
  },
@@ -377,5 +380,34 @@
    "leg raises"
   ],
   "weight_step_lb": 2.5
- }
+ },
+  {"id": 34, "slug": "db-bench-press", "name": "Dumbbell Bench Press", "muscle_group": "chest", "swap_group": "chest-press", "aliases": ["dumbbell bench", "flat dumbbell press"], "weight_step_lb": 5},
+  {"id": 35, "slug": "smith-incline-press", "name": "Smith Machine Incline Press", "muscle_group": "chest", "swap_group": "chest-press", "aliases": ["smith incline", "incline smith press"], "weight_step_lb": 5},
+  {"id": 36, "slug": "machine-row", "name": "Machine Row", "muscle_group": "back", "swap_group": "row", "aliases": ["hammer strength row"], "weight_step_lb": 5},
+  {"id": 37, "slug": "close-grip-pulldown", "name": "Close-Grip Pulldown", "muscle_group": "back", "swap_group": "vertical-pull", "aliases": ["neutral grip pulldown"], "weight_step_lb": 5},
+  {"id": 38, "slug": "straight-arm-pulldown", "name": "Straight-Arm Pulldown", "muscle_group": "back", "swap_group": "vertical-pull", "aliases": ["lat pushdown"], "weight_step_lb": 5},
+  {"id": 39, "slug": "smith-shoulder-press", "name": "Smith Machine Shoulder Press", "muscle_group": "shoulders", "swap_group": "shoulder-press", "aliases": ["smith overhead press"], "weight_step_lb": 5},
+  {"id": 40, "slug": "arnold-press", "name": "Arnold Press", "muscle_group": "shoulders", "swap_group": "shoulder-press", "aliases": ["arnolds"], "weight_step_lb": 5},
+  {"id": 41, "slug": "machine-lateral-raise", "name": "Machine Lateral Raise", "muscle_group": "shoulders", "swap_group": "side-delt", "aliases": [], "weight_step_lb": 5},
+  {"id": 42, "slug": "seated-db-lateral-raise", "name": "Seated Dumbbell Lateral Raise", "muscle_group": "shoulders", "swap_group": "side-delt", "aliases": ["seated lateral raise"], "weight_step_lb": 2.5},
+  {"id": 43, "slug": "cable-upright-row", "name": "Cable Upright Row", "muscle_group": "shoulders", "swap_group": "side-delt", "aliases": ["upright row"], "weight_step_lb": 5},
+  {"id": 44, "slug": "db-reverse-fly", "name": "Dumbbell Reverse Fly", "muscle_group": "shoulders", "swap_group": "rear-delt", "aliases": ["bent over fly", "reverse fly"], "weight_step_lb": 2.5},
+  {"id": 45, "slug": "cable-rear-delt-fly", "name": "Cable Rear Delt Fly", "muscle_group": "shoulders", "swap_group": "rear-delt", "aliases": ["cable reverse fly"], "weight_step_lb": 2.5},
+  {"id": 46, "slug": "hammer-curl", "name": "Hammer Curl", "muscle_group": "biceps", "swap_group": "curl", "aliases": ["hammers"], "weight_step_lb": 2.5},
+  {"id": 47, "slug": "preacher-curl", "name": "Preacher Curl", "muscle_group": "biceps", "swap_group": "curl", "aliases": ["preachers"], "weight_step_lb": 5},
+  {"id": 48, "slug": "triceps-dip-machine", "name": "Triceps Dip Machine", "muscle_group": "triceps", "swap_group": "triceps", "aliases": ["dip machine", "machine dip"], "weight_step_lb": 5},
+  {"id": 49, "slug": "db-skull-crusher", "name": "Dumbbell Skull Crusher", "muscle_group": "triceps", "swap_group": "triceps", "aliases": ["skull crushers", "skullcrushers"], "weight_step_lb": 2.5},
+  {"id": 50, "slug": "one-arm-pushdown", "name": "One-Arm Cable Pushdown", "muscle_group": "triceps", "swap_group": "triceps", "aliases": ["single arm pushdown"], "weight_step_lb": 2.5},
+  {"id": 51, "slug": "smith-squat", "name": "Smith Machine Squat", "muscle_group": "quads", "swap_group": "squat", "aliases": ["smith squat"], "weight_step_lb": 5},
+  {"id": 52, "slug": "bulgarian-split-squat", "name": "Bulgarian Split Squat", "muscle_group": "quads", "swap_group": "squat", "aliases": ["split squat", "bulgarians"], "weight_step_lb": 5},
+  {"id": 53, "slug": "goblet-squat", "name": "Goblet Squat", "muscle_group": "quads", "swap_group": "squat", "aliases": ["goblets"], "weight_step_lb": 5},
+  {"id": 54, "slug": "back-extension", "name": "Back Extension", "muscle_group": "hamstrings", "swap_group": "hinge", "aliases": ["hyperextension", "hypers"], "weight_step_lb": 5},
+  {"id": 55, "slug": "cable-pull-through", "name": "Cable Pull-Through", "muscle_group": "hamstrings", "swap_group": "hinge", "aliases": ["pull through"], "weight_step_lb": 5},
+  {"id": 56, "slug": "cable-kickback", "name": "Cable Glute Kickback", "muscle_group": "glutes", "swap_group": "glute", "aliases": ["glute kickback", "cable kickback"], "weight_step_lb": 2.5},
+  {"id": 57, "slug": "seated-calf-raise", "name": "Seated Calf Raise", "muscle_group": "calves", "swap_group": "calves", "aliases": ["seated calves"], "weight_step_lb": 5},
+  {"id": 58, "slug": "leg-press-calf-raise", "name": "Leg Press Calf Raise", "muscle_group": "calves", "swap_group": "calves", "aliases": ["calf press"], "weight_step_lb": 10},
+  {"id": 59, "slug": "smith-calf-raise", "name": "Smith Machine Calf Raise", "muscle_group": "calves", "swap_group": "calves", "aliases": ["smith calves"], "weight_step_lb": 5},
+  {"id": 60, "slug": "ab-crunch-machine", "name": "Ab Crunch Machine", "muscle_group": "abs", "swap_group": "abs", "aliases": ["crunch machine", "ab machine"], "weight_step_lb": 5},
+  {"id": 61, "slug": "decline-crunch", "name": "Decline Crunch", "muscle_group": "abs", "swap_group": "abs", "aliases": ["decline sit up"], "weight_step_lb": 2.5},
+  {"id": 62, "slug": "cable-woodchop", "name": "Cable Woodchop", "muscle_group": "abs", "swap_group": "abs", "aliases": ["woodchopper", "wood chop"], "weight_step_lb": 5}
 ]

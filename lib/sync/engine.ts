@@ -45,7 +45,15 @@ export interface Remote {
   saveProteinTarget(grams: number): Promise<void>;
   pull(): Promise<Snapshot>;
   pullCrew(): Promise<Omit<Crew, "loadedAt">>;
+  /** The code to send a friend. Makes a crew first if there isn't one. */
+  crewCode(): Promise<string>;
+  joinCrew(code: string): Promise<JoinResult>;
+  leaveCrew(): Promise<void>;
 }
+
+export type JoinResult = "joined" | "not_found" | "same_crew" | "in_a_crew";
+/** What a crew request came back with, or why it didn't. */
+export type Attempt<T> = { ok: true; value: T } | { ok: false; problem: SyncFailure };
 
 // Parents before children: a set can't be saved before its workout exists.
 const PUT_ORDER: RowTable[] = [
@@ -209,6 +217,24 @@ export class SyncRunner {
       return error instanceof SyncError ? error.kind : "rejected";
     }
   };
+
+  // These need signal, so they aren't queued like everything else.
+  crewCode = () => this.attempt(() => this.remote.crewCode());
+  joinCrew = (code: string) => this.attempt(() => this.remote.joinCrew(code));
+  leaveCrew = () =>
+    this.attempt(async () => {
+      await this.remote.leaveCrew();
+      // Their lifts shouldn't stay on this phone.
+      await this.db.meta.delete("crew");
+    });
+
+  private async attempt<T>(action: () => Promise<T>): Promise<Attempt<T>> {
+    try {
+      return { ok: true, value: await action() };
+    } catch (error) {
+      return { ok: false, problem: error instanceof SyncError ? error.kind : "rejected" };
+    }
+  }
 
   private async loop() {
     this.set("syncing");

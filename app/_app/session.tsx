@@ -108,7 +108,7 @@ export function AccountProvider({
         localStorage.setItem(USER_KEY, userId);
         setAccount(openAccount(userId));
       } else if (!userId && !saved && !error) {
-        window.location.replace("/login");
+        window.location.replace(`/login${window.location.hash}`);
       }
     }
     void boot();

@@ -8,10 +8,12 @@ import { CoachScreen } from "./coach";
 import { CrewScreen } from "./crew";
 import { FinishScreen } from "./finish";
 import { FoodScreen } from "./food";
-import { useNow, useRoute, type Route } from "./hooks";
+import { useNow, useRoute, useRouteDetail, type Route } from "./hooks";
+import { DayScreen, HistoryScreen } from "./past";
 import { ProgressScreen } from "./progress";
 import { AccountProvider, SessionGate, useSession } from "./session";
 import { SettingsScreen } from "./settings";
+import { SetupScreen, useNeedsSetup } from "./setup";
 import { SplitsScreen } from "./splits";
 import { TodayScreen } from "./today";
 import { Icon } from "./ui";
@@ -41,10 +43,14 @@ export function App({ guestCatalog }: { guestCatalog?: Catalog }) {
 
 function Screens() {
   const route = useRoute();
+  const detail = useRouteDetail();
+  const needsSetup = useNeedsSetup();
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [route]);
+  }, [route, detail]);
 
+  if (needsSetup === undefined) return loading;
+  if (needsSetup) return <SetupScreen />;
   if (route === "workout") return <WorkoutScreen />;
   if (route === "finish") return <FinishScreen />;
   return <Tabbed route={route} />;
@@ -63,6 +69,8 @@ function Tabbed({ route }: { route: Route }) {
     settings: <SettingsScreen />,
     splits: <SplitsScreen />,
     progress: <ProgressScreen />,
+    history: <HistoryScreen />,
+    day: <DayScreen />,
     food: <FoodScreen />,
     ...(!guest && { coach: <CoachScreen />, crew: <CrewScreen /> }),
   };
@@ -102,7 +110,7 @@ function ResumeBar({ workoutId, name }: { workoutId: string; name: string }) {
 
 const TABS = [
   { to: "", label: "Today", icon: "today", also: [] },
-  { to: "progress", label: "Progress", icon: "progress", also: ["coach"] },
+  { to: "progress", label: "Progress", icon: "progress", also: ["coach", "history", "day"] },
   { to: "food", label: "Food", icon: "food", also: [] },
   { to: "crew", label: "Crew", icon: "crew", also: [] },
   { to: "settings", label: "Settings", icon: "settings", also: ["splits"] },

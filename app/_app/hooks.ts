@@ -3,7 +3,18 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { localDate } from "@/lib/workout/format";
 
-export type Route = "" | "progress" | "coach" | "food" | "crew" | "settings" | "splits" | "workout" | "finish";
+export type Route =
+  | ""
+  | "progress"
+  | "coach"
+  | "history"
+  | "day"
+  | "food"
+  | "crew"
+  | "settings"
+  | "splits"
+  | "workout"
+  | "finish";
 
 function onHashChange(callback: () => void) {
   window.addEventListener("hashchange", callback);
@@ -16,7 +27,16 @@ function onHashChange(callback: () => void) {
 export function useRoute(): Route {
   return useSyncExternalStore(
     onHashChange,
-    () => window.location.hash.slice(1) as Route,
+    () => window.location.hash.slice(1).split("/")[0] as Route,
+    () => "",
+  );
+}
+
+/** What follows the screen's name: the date in `#day/2026-01-05`, or the code in `#crew/ABCD2345`. */
+export function useRouteDetail(): string {
+  return useSyncExternalStore(
+    onHashChange,
+    () => window.location.hash.split("/")[1] ?? "",
     () => "",
   );
 }

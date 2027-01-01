@@ -10,7 +10,7 @@ import type {
   SetLog,
   Workout,
 } from "@/lib/db/types";
-import { SyncError, type Remote } from "./engine";
+import { SyncError, type JoinResult, type Remote } from "./engine";
 
 const TIMEOUT_MS = 15_000;
 const PAGE = 1000;
@@ -159,6 +159,21 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
           }),
       );
       return { linked, members };
+    },
+
+    async crewCode() {
+      await checkSession();
+      return unwrap<string>(await supabase.rpc("crew_code").abortSignal(limit()));
+    },
+
+    async joinCrew(code) {
+      await checkSession();
+      return unwrap<JoinResult>(await supabase.rpc("join_crew", { code }).abortSignal(limit()));
+    },
+
+    async leaveCrew() {
+      await checkSession();
+      unwrap(await supabase.rpc("leave_crew").abortSignal(limit()));
     },
 
     async pull() {

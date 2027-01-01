@@ -19,7 +19,7 @@ import { isDone } from "@/lib/workout/plan";
 import { formatClock, secondsLeft } from "@/lib/workout/timer";
 import { go, useNow, useWakeLock } from "./hooks";
 import { MuscleThumb } from "./body-map";
-import { MuscleSheet } from "./muscle-sheet";
+import { ExerciseSheet } from "./exercise-sheet";
 import { useSession } from "./session";
 import type { Saved } from "./confirm-sheet";
 import { SwapSheet } from "./swap-sheet";
@@ -206,7 +206,7 @@ function ActiveWorkout({
         </div>
         <button
           type="button"
-          aria-label={`Muscles worked by ${exercise.name}`}
+          aria-label={`How to do ${exercise.name}`}
           onClick={() => setShowing(true)}
           className="shrink-0 touch-manipulation rounded-2xl panel p-1.5"
         >
@@ -282,7 +282,7 @@ function ActiveWorkout({
         />
       )}
       <VoiceSheets voice={voice} workoutId={workout.id} onType={setTyping} onSaved={showSaved} />
-      {showing && <MuscleSheet exercise={exercise} onClose={() => setShowing(false)} />}
+      {showing && <ExerciseSheet exercise={exercise} onClose={() => setShowing(false)} />}
       {listing && (
         <Sheet title={day?.name ?? "Exercises"} onClose={() => setListing(false)}>
           <ul className="flex flex-col gap-2">
@@ -590,13 +590,16 @@ function RestBar({ workoutId }: { workoutId: string }) {
   );
 }
 
-function EditSheet({
+export function EditSheet({
   set,
   exercise,
+  onlySet = false,
   onClose,
 }: {
   set: SetLog;
   exercise: Exercise;
+  /** The last one left in a finished workout, which goes with it. */
+  onlySet?: boolean;
   onClose: () => void;
 }) {
   const { db, runner } = useSession();
@@ -628,12 +631,15 @@ function EditSheet({
         />
       </div>
       <div className="mt-6 flex flex-col gap-3">
+        {onlySet && (
+          <p className="text-muted">This is the only set, so deleting it deletes the workout.</p>
+        )}
         <button
           type="button"
           onClick={() => void finish(deleteSet(db, set.id))}
           className="btn border border-danger text-danger"
         >
-          Delete set
+          {onlySet ? "Delete workout" : "Delete set"}
         </button>
         <button
           type="button"

@@ -18,7 +18,8 @@ export default function LoginPage() {
         password: String(form.get("password")),
       });
       if (!error) {
-        window.location.replace("/");
+        // Keeps an invite link's code through logging in.
+        window.location.replace(`/${window.location.hash}`);
         return;
       }
       setError(

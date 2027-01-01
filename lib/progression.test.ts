@@ -147,9 +147,10 @@ describe("bodyweight and assisted", () => {
   });
 });
 
-test("no history asks for a weight", () => {
-  expect(suggest([])).toMatchObject({ kind: "first", weight: null });
-  expect(suggest([session([])])).toMatchObject({ kind: "first", weight: null });
+test("no history asks for a weight, except on a barbell, which starts empty", () => {
+  expect(suggest([], pullUp)).toMatchObject({ kind: "first", weight: null });
+  expect(suggest([session([])], pullUp)).toMatchObject({ kind: "first", weight: null });
+  expect(suggest([])).toMatchObject({ kind: "first", weight: 45, reason: expect.stringContaining("empty bar") });
 });
 
 describe("next set", () => {
@@ -184,8 +185,8 @@ describe("next set", () => {
     expect(next([[200, 4]], []).weight).toBe(200);
     expect(next([[200, 5, 0]], []).weight).toBe(200);
   });
-  test("no history: no weight, then follows today", () => {
-    expect(next([], [])).toMatchObject({ weight: null, reps: 5 });
+  test("no history: starts at the bar, then follows today", () => {
+    expect(next([], [])).toMatchObject({ weight: 45, reps: 5 });
     expect(next([[50, 7]], [])).toMatchObject({ weight: 50, reps: 7 });
   });
 });

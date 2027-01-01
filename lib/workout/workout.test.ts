@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Catalog, Exercise, PlanItem, SplitDay, Workout } from "@/lib/db/types";
 import { clampWeight, formatWeight, localDate, parseNumber } from "./format";
+import guestCatalog from "@/lib/guest/catalog.json";
 import * as p from "./plan";
 import { formatClock, secondsLeft } from "./timer";
 
@@ -66,6 +67,24 @@ describe("swaps", () => {
     } as Catalog;
     expect(p.swapOptions(catalog, [item(1), item(2)], 1).map((e) => e.id)).toEqual([3]);
   });
+  test("has at least 3 options for every exercise on every day", () => {
+    for (const day of guestCatalog.split_days) {
+      const plan = p.buildPlan(guestCatalog, day.id);
+      for (const { exercise_id } of plan) {
+        const options = p.swapOptions(guestCatalog, plan, exercise_id);
+        const name = guestCatalog.exercises.find((e) => e.id === exercise_id)!.name;
+        expect(options.length, `${day.name}: ${name}`).toBeGreaterThanOrEqual(3);
+        expect(options.length).toBeLessThanOrEqual(4);
+      }
+    }
+  });
+  test("puts the same movement before others for that muscle", () => {
+    const id = (slug: string) => guestCatalog.exercises.find((e) => e.slug === slug)!.id;
+    const options = p.swapOptions(guestCatalog, [item(id("leg-extension"))], id("leg-extension"));
+    expect(options.every((e) => e.swap_group === "squat")).toBe(true);
+    const curls = p.swapOptions(guestCatalog, [item(id("leg-curl"))], id("leg-curl"));
+    expect(curls[0].slug).toBe("romanian-deadlift");
+  });
   test("replaces an untouched exercise", () => {
     expect(p.swapInPlan([item(1), item(2)], 0, 3, 0)).toEqual([item(3), item(2)]);
   });
@@ -73,6 +92,20 @@ describe("swaps", () => {
     expect(p.swapInPlan([item(1), item(2)], 0, 3, 1)).toEqual([
       { ...item(1), ended: true }, item(3, 2), item(2),
     ]);
+  });
+});
+
+describe("how much of a workout got done", () => {
+  const sets = (...ids: number[]) => ids.map((exercise_id) => ({ exercise_id }));
+  test("extra sets don't cover for another exercise", () => {
+    expect(p.completion([item(1, 2), item(2, 3)], sets(1, 1, 1, 1, 2))).toEqual({ done: 3, total: 5, unfinished: 1 });
+  });
+  test("a swap partway isn't a miss", () => {
+    const plan = p.swapInPlan([item(1)], 0, 2, 1);
+    expect(p.completion(plan, sets(1, 2, 2))).toEqual({ done: 3, total: 3, unfinished: 0 });
+  });
+  test("copes without a saved plan", () => {
+    expect(p.completion(null, sets(1))).toEqual({ done: 0, total: 0, unfinished: 0 });
   });
 });
 

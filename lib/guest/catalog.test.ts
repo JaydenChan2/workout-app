@@ -2,11 +2,13 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import catalog from "./catalog.json";
 
-const sql = readFileSync("supabase/migrations/20261230000000_initial_schema.sql", "utf8");
+const read = (name: string) => readFileSync(`supabase/migrations/${name}.sql`, "utf8");
+const sql = read("20261230000000_initial_schema");
+const added = read("20261231200000_crew_codes_and_more_exercises");
 
 it("has the same exercises as the database", () => {
-  const seeded = [...sql.matchAll(/^ {2}\('([a-z-]+)', '([^']+)', '([a-z]+)', '([a-z-]+)', '\{.*\}', ([\d.]+)\)/gm)];
-  expect(seeded).toHaveLength(33);
+  const seeded = [...(sql + added).matchAll(/^ {2}\('([a-z-]+)', '([^']+)', '([a-z]+)', '([a-z-]+)', '\{.*\}', ([\d.]+)\)/gm)];
+  expect(seeded).toHaveLength(62);
   expect(
     catalog.exercises
       .map((e) => [e.slug, e.name, e.muscle_group, e.swap_group, String(e.weight_step_lb)].join())

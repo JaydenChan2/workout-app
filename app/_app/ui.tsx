@@ -103,12 +103,23 @@ export function Segments<T extends string>({
 }
 
 /** A glowing ring that fills clockwise. */
-export function Ring({ value, className, children }: { value: number; className: string; children: ReactNode }) {
+export function Ring({
+  value,
+  className,
+  stroke = 3,
+  children,
+}: {
+  value: number;
+  className: string;
+  /** Out of 100. Small rings need a thicker line. */
+  stroke?: number;
+  children?: ReactNode;
+}) {
   const length = 2 * Math.PI * 45;
   return (
     <div className={`relative flex shrink-0 items-center justify-center ${className}`}>
       <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 overflow-visible">
-        <circle cx="50" cy="50" r="45" className="fill-bg stroke-raised" strokeWidth="3" />
+        <circle cx="50" cy="50" r="45" className="fill-bg stroke-raised" strokeWidth={stroke} />
         {value > 0 && (
           <circle
             cx="50"
@@ -116,7 +127,7 @@ export function Ring({ value, className, children }: { value: number; className:
             r="45"
             fill="none"
             stroke="currentColor"
-            strokeWidth="3"
+            strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${Math.min(1, value) * length} ${length}`}
             transform="rotate(-90 50 50)"

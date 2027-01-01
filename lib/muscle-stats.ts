@@ -15,7 +15,7 @@ export type MuscleTotal = {
   /** Only from exercises where it's a main muscle. */
   volume: number;
   growth: Growth | null;
-  /** 1 to 5, against the most trained muscle in the same period. */
+  /** 1 to 5, from fixed ranges, so one light day never looks like a full week. */
   level: number;
 };
 
@@ -26,6 +26,15 @@ export type MuscleStats = {
   /** Most trained first. */
   muscles: MuscleTotal[];
 };
+
+/**
+ * Sets needed for shades 2 to 5. About 10 a week is a solid amount for most muscles, and a muscle is
+ * usually trained twice a week, so one workout needs about half.
+ */
+export const SHADE_STEPS = { workout: [2, 4, 6, 8], other: [4, 7, 10, 15] } as const;
+export const stepsFor = (period: Period) => SHADE_STEPS[period === "workout" ? "workout" : "other"];
+
+const WEEK_MS = 7 * 86_400_000;
 
 /** Assisted and bodyweight sets have no weight of their own to add. */
 const lifted = (set: SetLog) => Math.max(0, set.weight_lb) * set.reps;
@@ -85,7 +94,10 @@ export function muscleStats(all: SetLog[], catalog: Catalog, now: Date, period: 
     }
     for (const muscle of also) totalFor(muscle).sets += own.length / 2;
   }
-  const most = Math.max(...[...totals.values()].map((total) => total.sets));
+  // A month or more is judged by its weekly average, so a long history doesn't max everything out.
+  const first = Math.min(...sets.map((set) => Date.parse(set.logged_at)));
+  const from = period === "month" ? start!.getTime() : period === "all" ? first : null;
+  const weeks = from === null ? 1 : Math.max(1, (now.getTime() - from) / WEEK_MS);
 
   return {
     sets: sets.length,
@@ -97,7 +109,7 @@ export function muscleStats(all: SetLog[], catalog: Catalog, now: Date, period: 
         sets: total.sets,
         volume: total.volume,
         growth: average(total.changes),
-        level: Math.ceil((total.sets / most) * 5),
+        level: 1 + stepsFor(period).filter((step) => total.sets / weeks >= step).length,
       }))
       .sort((a, b) => b.sets - a.sets || b.volume - a.volume || a.muscle.localeCompare(b.muscle)),
   };

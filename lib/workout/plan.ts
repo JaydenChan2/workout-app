@@ -1,4 +1,5 @@
-import type { Catalog, Exercise, PlanItem, SplitDay, Workout } from "@/lib/db/types";
+import type { Catalog, Exercise, PlanItem, SetLog, SplitDay, Workout } from "@/lib/db/types";
+import { targetsOf } from "@/lib/muscles";
 
 export function daysOf(catalog: Catalog, splitId: number | null): SplitDay[] {
   return catalog.split_days
@@ -49,11 +50,23 @@ export function buildPlan(catalog: Catalog, dayId: number, oneFewerSet = false):
     }));
 }
 
-/** Same swap group, and not already part of today's workout. */
+const SWAPS_SHOWN = 4;
+
+/**
+ * Up to 4 exercises that aren't already part of today's workout: the same kind of movement first,
+ * then others for the same main muscle.
+ */
 export function swapOptions(catalog: Catalog, plan: PlanItem[], exerciseId: number): Exercise[] {
-  const group = catalog.exercises.find((e) => e.id === exerciseId)?.swap_group;
-  const used = new Set(plan.map((item) => item.exercise_id));
-  return catalog.exercises.filter((e) => e.swap_group === group && !used.has(e.id));
+  const exercise = catalog.exercises.find((e) => e.id === exerciseId);
+  if (!exercise) return [];
+  const main = new Set(targetsOf([exercise]).main);
+  const used = new Set(plan.map((item) => item.exercise_id)).add(exerciseId);
+  const free = catalog.exercises.filter((e) => !used.has(e.id));
+  const similar = free.filter((e) => e.swap_group === exercise.swap_group);
+  const sameMuscle = free.filter(
+    (e) => !similar.includes(e) && targetsOf([e]).main.some((muscle) => main.has(muscle)),
+  );
+  return [...similar, ...sameMuscle].slice(0, SWAPS_SHOWN);
 }
 
 /**
@@ -80,6 +93,25 @@ export function swapInPlan(
 
 export function isDone(item: PlanItem, setsDone: number): boolean {
   return Boolean(item.ended) || setsDone >= item.sets;
+}
+
+/**
+ * Planned sets done out of planned sets. Extra sets on one exercise don't stand in for another's,
+ * and sets dropped by a swap aren't missed: the replacement has them.
+ */
+export function completion(
+  plan: PlanItem[] | null,
+  sets: Pick<SetLog, "exercise_id">[],
+): { done: number; total: number; unfinished: number } {
+  const result = { done: 0, total: 0, unfinished: 0 };
+  for (const item of plan ?? []) {
+    const logged = sets.filter((set) => set.exercise_id === item.exercise_id).length;
+    const done = Math.min(item.sets, logged);
+    result.done += done;
+    result.total += item.ended ? done : item.sets;
+    if (!isDone(item, logged)) result.unfinished += 1;
+  }
+  return result;
 }
 
 const NUDGE_DAYS = 56;

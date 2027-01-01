@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { SetLog } from "@/lib/db/types";
-import { muscleStats, type Growth, type Period } from "@/lib/muscle-stats";
+import { muscleStats, stepsFor, type Growth, type Period } from "@/lib/muscle-stats";
 import { MUSCLES } from "@/lib/muscles";
 import { HeatMap, HEAT } from "./body-map";
 import { useSession } from "./session";
@@ -28,6 +28,9 @@ export function MuscleStatsCard({ sets, now }: { sets: SetLog[]; now: Date }) {
   const stats = muscleStats(sets, catalog, now, period);
   const { since, empty } = PERIODS.find((p) => p.value === period)!;
   const { growth, muscles } = stats;
+  const steps = stepsFor(period);
+  const scale =
+    period === "workout" ? "Sets this workout" : period === "week" ? "Sets this week" : "Average sets a week";
 
   return (
     <section className="card sheen col-span-full" aria-label="Muscles worked">
@@ -38,15 +41,18 @@ export function MuscleStatsCard({ sets, now }: { sets: SetLog[]; now: Date }) {
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
         <div>
           <HeatMap muscles={muscles} className="mt-6 h-72 lg:h-96" />
-          <p aria-hidden className="mt-4 flex items-center justify-center gap-2 text-sm text-muted">
-            Less
-            <span className="flex gap-1">
-              {HEAT.map(({ dot }) => (
-                <span key={dot} className={`h-2.5 w-6 rounded-sm ${dot}`} />
+          {/* Every muscle's sets are listed in words too. */}
+          <div aria-hidden className="mt-4 flex flex-col items-center gap-1.5 text-sm text-muted">
+            {scale}
+            <span className="flex gap-1 text-center tabular-nums">
+              {HEAT.map(({ dot }, i) => (
+                <span key={dot} className="w-11">
+                  <span className={`mb-1 block h-2.5 rounded-sm ${dot}`} />
+                  {i === 0 ? `<${steps[0]}` : `${steps[i - 1]}+`}
+                </span>
               ))}
             </span>
-            More
-          </p>
+          </div>
         </div>
         {stats.sets === 0 ? (
           <p className="mt-6 text-center text-lg text-muted lg:text-left">{empty}</p>

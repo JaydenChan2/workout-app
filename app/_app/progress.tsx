@@ -12,6 +12,7 @@ import {
   type PersonalRecord,
 } from "@/lib/progress";
 import { formatWeight, localDate, parseNumber } from "@/lib/workout/format";
+import { CoachLink } from "./coach-link";
 import { LighterWeekNote, useHistory } from "./history";
 import { formatDay, NumbersTable, TrendChart } from "./line-chart";
 import { MuscleStatsCard } from "./muscle-stats";
@@ -19,11 +20,12 @@ import { useSession } from "./session";
 import { Icon, SyncBadge } from "./ui";
 
 const RECORDS_SHOWN = 5;
+const WEEKLY_SETS = 10;
 const lb = (value: number) => `${Math.round(value * 10) / 10} lb`;
 const roundLb = (value: number) => `${Math.round(value)} lb`;
 
 export function ProgressScreen() {
-  const { catalog, guest } = useSession();
+  const { catalog } = useSession();
   const history = useHistory();
   if (!history) return null;
   const { lifts, sets, now, bodyweight, lighterWeek } = history;
@@ -34,14 +36,15 @@ export function ProgressScreen() {
         <SyncBadge />
       </div>
       {lighterWeek && <LighterWeekNote exerciseIds={lighterWeek} />}
-      {!guest && (
-      <a href="#coach" className="card col-span-full flex min-h-16 items-center justify-between gap-4">
-        <span>
-          <span className="heading block">Coach</span>
-          <span className="text-muted">Review your week or ask a question</span>
-        </span>
-        <Icon name="next" className="size-6 text-muted" />
-      </a>
+      <CoachLink />
+      {lifts.length > 0 && (
+        <a href="#history" className="card col-span-full flex min-h-16 items-center justify-between gap-4">
+          <span>
+            <span className="heading block">Past workouts</span>
+            <span className="text-muted">Open any session to see or fix it</span>
+          </span>
+          <Icon name="next" className="size-6 text-muted" />
+        </a>
       )}
       {lifts.length === 0 ? (
         <p className="text-lg text-muted">
@@ -172,11 +175,13 @@ export function Records({
 }
 
 function HardSets({ weeks }: { weeks: MuscleWeek[] }) {
-  const most = Math.max(1, ...weeks.map((week) => week.thisWeek));
   return (
     <section className="card">
       <h2 className="heading">Hard sets this week</h2>
-      <p className="text-muted">Sets with 3 or fewer reps left, since Monday.</p>
+      <p className="text-muted">
+        Sets with 3 or fewer reps left, since Monday. About {WEEKLY_SETS} a week is a good target for
+        each muscle.
+      </p>
       {weeks.length === 0 ? (
         <p className="mt-3 text-lg">None yet.</p>
       ) : (
@@ -187,14 +192,18 @@ function HardSets({ weeks }: { weeks: MuscleWeek[] }) {
                 <span className="capitalize">{week.muscle}</span>
                 <span>
                   <span className="text-xl font-bold tabular-nums">{week.thisWeek}</span>
-                  <span className="text-muted tabular-nums"> (last week {week.lastWeek})</span>
+                  <span className="text-muted tabular-nums">
+                    {" "}
+                    / {WEEKLY_SETS} sets (last week {week.lastWeek})
+                  </span>
                 </span>
               </p>
-              <div
-                aria-hidden
-                className="mt-1 h-3 rounded-r bg-accent"
-                style={{ width: `${(week.thisWeek / most) * 100}%` }}
-              />
+              <div aria-hidden className="mt-1 h-3 overflow-hidden rounded-full bg-raised">
+                <div
+                  className="h-full bg-accent"
+                  style={{ width: `${Math.min(100, (week.thisWeek / WEEKLY_SETS) * 100)}%` }}
+                />
+              </div>
             </li>
           ))}
         </ul>

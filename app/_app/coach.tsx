@@ -12,13 +12,14 @@ import {
   weekFacts,
   type CoachData,
 } from "@/lib/coach/facts";
+import { SAMPLE_REVIEW } from "@/lib/coach/sample";
 import { MAX_QUESTION, type Answer, type WeekFacts } from "@/lib/coach/schema";
 import { saveReview } from "@/lib/db/actions";
 import { localDate } from "@/lib/workout/format";
 import { formatDay } from "./line-chart";
 import { PainAdvice } from "./pain-advice";
 import { useSession } from "./session";
-import { BackLink, SyncBadge } from "./ui";
+import { BackLink, Icon, SyncBadge } from "./ui";
 
 export function CoachScreen() {
   const { db, catalog, profile } = useSession();
@@ -62,6 +63,19 @@ export function CoachScreen() {
           <ReviewButton week={week} facts={weekFacts(data, monday)} />
         )}
       </section>
+      {reviews.length === 0 && (
+        <details className="card group">
+          <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-4">
+            <span>
+              <span className="heading block">See a sample review</span>
+              <span className="text-muted">What you&apos;ll get after a full week</span>
+            </span>
+            <Icon name="down" className="size-6 text-muted group-open:rotate-180" />
+          </summary>
+          <p className="tag mt-4">Made-up numbers, not yours</p>
+          <ReviewText review={SAMPLE_REVIEW} />
+        </details>
+      )}
       <Ask data={data} />
       {older.length > 0 && (
         <section className="card" aria-label="Older reviews">

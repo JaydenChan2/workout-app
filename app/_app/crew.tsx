@@ -7,6 +7,8 @@ import type { CrewMember, SetLog, Workout } from "@/lib/db/types";
 import { buildLifts, findRecords } from "@/lib/progress";
 import type { SyncFailure } from "@/lib/sync/engine";
 import { formatRir, formatWeight, localDate } from "@/lib/workout/format";
+import { go, useRouteDetail } from "./hooks";
+import { LeaveCrew, LinkUp } from "./invite";
 import { formatDay } from "./line-chart";
 import { Records } from "./progress";
 import { useSession } from "./session";
@@ -23,6 +25,7 @@ const person = (active_split_id: number | null, workouts: Workout[], sets: SetLo
 
 export function CrewScreen() {
   const { db, runner, profile } = useSession();
+  const code = useRouteDetail();
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState<SyncFailure | null>(null);
   const data = useLiveQuery(async () => {
@@ -46,6 +49,12 @@ export function CrewScreen() {
       if (!crew?.members.length || Date.now() - crew.loadedAt > FRESH_MS) void refresh();
     });
   }, [db, refresh]);
+
+  const joined = () => {
+    // Drops the used code from the address, so coming back doesn't offer it again.
+    go("crew");
+    void refresh();
+  };
 
   if (!data) return null;
   const { crew, now } = data;
@@ -79,10 +88,18 @@ export function CrewScreen() {
         </p>
       )}
       {crew && crew.members.length === 0 && (
-        <p className="text-lg text-muted">
-          {crew.linked
-            ? "Nobody else is in your crew yet."
-            : "You're not linked to a friend yet. Once your accounts are in the same crew in Supabase, their workouts show up here."}
+        <>
+          <p className="col-span-full text-lg text-muted">
+            {crew.linked
+              ? "Nobody else is in your crew yet."
+              : "Link up with a friend to see each other's workouts and keep a streak together."}
+          </p>
+          <LinkUp key={code} startCode={code} onJoined={joined} />
+        </>
+      )}
+      {code && crew && crew.members.length > 0 && (
+        <p className="col-span-full text-lg text-muted">
+          You&apos;re already in a crew. To use a new code, leave this one first.
         </p>
       )}
       {crew && crew.members.length > 0 && (
@@ -91,6 +108,7 @@ export function CrewScreen() {
           {crew.members.map((member) => (
             <Member key={member.id} member={member} />
           ))}
+          <LeaveCrew onLeft={() => void refresh()} />
         </>
       )}
     </main>

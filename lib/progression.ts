@@ -1,5 +1,5 @@
 import type { Exercise, PlanItem, SetLog } from "@/lib/db/types";
-import { canBeAssisted, formatWeight, isBodyweight, MAX_WEIGHT, MIN_WEIGHT } from "@/lib/workout/format";
+import { barWeight, canBeAssisted, formatWeight, isBodyweight, MAX_WEIGHT, MIN_WEIGHT } from "@/lib/workout/format";
 
 // Weight suggestions. Plain rules, no AI. Everything here is a pure function.
 
@@ -86,10 +86,13 @@ export function suggestWeight(sessions: PastSession[], exercise: Exercise): Sugg
   const [last, before] = sessions.filter((session) => session.sets.length > 0);
   const working = last ? workingWeight(last.sets) : null;
   if (!last || working === null) {
+    const bar = barWeight(exercise);
     return {
       kind: "first",
-      weight: null,
-      reason: "First time here. Start light, with about 3 reps left.",
+      weight: bar,
+      reason: bar
+        ? `First time here. ${bar} lb is the empty bar. Add weight until about 3 reps are left.`
+        : "First time here. Start light, with about 3 reps left.",
     };
   }
   const sameWeightBefore = before !== undefined && workingWeight(before.sets) === working;

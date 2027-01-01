@@ -36,14 +36,26 @@ describe("muscleStats", () => {
     expect(stats("workout").volume).toBe(1210);
     expect(stats("week").volume).toBe(1200 + 1200 + 750 + 1210);
   });
-  it("gives a helping muscle half a set, and shades against the most trained", () => {
+  it("gives a helping muscle half a set, and shades by fixed ranges", () => {
     const muscles = Object.fromEntries(stats("week").muscles.map((m) => [m.muscle, m]));
-    expect(muscles.chest).toMatchObject({ sets: 3, volume: 3610, level: 5 });
+    expect(muscles.chest).toMatchObject({ sets: 3, volume: 3610, level: 1 });
     // One set of its own, and half of three bench sets.
-    expect(muscles.triceps).toMatchObject({ sets: 2.5, volume: 750, level: 5 });
-    expect(muscles["front-delts"]).toMatchObject({ sets: 1.5, volume: 0, level: 3 });
+    expect(muscles.triceps).toMatchObject({ sets: 2.5, volume: 750, level: 1 });
+    expect(muscles["front-delts"]).toMatchObject({ sets: 1.5, volume: 0, level: 1 });
     expect(muscles.biceps).toMatchObject({ sets: 0.5, level: 1 });
     expect(stats("week").muscles[0].muscle).toBe("chest");
+  });
+  it("only reaches the brightest shade with a full week of sets", () => {
+    const chest = (sets: number, period: "workout" | "week" | "month" | "all", day = 15) =>
+      muscleStats(Array.from({ length: sets }, () => set(1, 1, day, 100, 10)), catalog, now, period)
+        .muscles.find((m) => m.muscle === "chest")!.level;
+    expect([3, 4, 7, 10, 15].map((sets) => chest(sets, "week"))).toEqual([1, 2, 3, 4, 5]);
+    expect([1, 2, 4, 6, 8].map((sets) => chest(sets, "workout"))).toEqual([1, 2, 3, 4, 5]);
+    // 15 days into the month, 20 sets is about 9 a week.
+    expect(chest(20, "month")).toBe(3);
+    // Less than a week of history counts as one week.
+    expect(chest(10, "all")).toBe(4);
+    expect(chest(10, "all", 1)).toBe(2);
   });
   it("compares strength with the last session before the period", () => {
     expect(stats("workout").growth!.percent).toBeCloseTo((121 / 120 - 1) * 100);

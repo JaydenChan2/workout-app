@@ -6,21 +6,34 @@ import { skipDay, startWorkout } from "@/lib/db/actions";
 import type { Exercise, PlanItem, SplitDay, Workout } from "@/lib/db/types";
 import { targetsOf } from "@/lib/muscles";
 import { formatReps, localDate } from "@/lib/workout/format";
-import { buildPlan, daysOf, lastFinished, nextDay, shouldGoLighter } from "@/lib/workout/plan";
+import {
+  buildPlan,
+  completion,
+  daysOf,
+  lastFinished,
+  nextDay,
+  shouldGoLighter,
+} from "@/lib/workout/plan";
+import { CoachLink } from "./coach-link";
+import { ExerciseSheet } from "./exercise-sheet";
 import { LighterWeekNote, useHistory } from "./history";
 import { BodyMap, MuscleThumb } from "./body-map";
 import { go, useToday } from "./hooks";
-import { MuscleKey, MuscleSheet } from "./muscle-sheet";
+import { MuscleKey } from "./muscle-sheet";
+import { ReopenButton } from "./past";
 import { useSession } from "./session";
-import { Icon, Ring, Scale, Segments, Sheet, SyncBadge, Tiles } from "./ui";
-import { WeekStats } from "./week-stats";
+import { finishedSessions, type FinishedSession } from "./sessions";
+import { Icon, Ring, Scale, Sheet, SyncBadge, Tiles } from "./ui";
 import { WeekStrip } from "./week-strip";
 
 export function TodayScreen() {
   const { db, catalog, profile, guest } = useSession();
+  const today = useToday();
+  const [ahead, setAhead] = useState(false);
   const data = useLiveQuery(
     async () => ({
       workouts: await db.workouts.toArray(),
+      sets: await db.set_logs.toArray(),
       skipped: await db.getMeta("skipped"),
     }),
     [db],
@@ -57,6 +70,8 @@ export function TodayScreen() {
       : [];
   const next = nextDay(days, last?.split_day_id ?? null, skipped);
   if (!next) return null;
+  const done = finishedSessions(data.workouts, data.sets, catalog).find((s) => s.date === today);
+  if (done && !ahead) return <DoneView session={done} next={next} onAhead={() => setAhead(true)} />;
   return (
     <DayView
       key={next.id}
@@ -83,14 +98,13 @@ function ResumeCard({ workout }: { workout: Workout }) {
     [db, workout.id],
   );
   const plan = workout.plan ?? [];
+  const stale = localDate(at) !== localDate() && Boolean(sets?.length);
   const logged = (item: PlanItem) =>
     sets?.filter((set) => set.exercise_id === item.exercise_id).length ?? 0;
   const targets = targetsOf(
     catalog.exercises.filter((e) => plan.some((item) => item.exercise_id === e.id)),
   );
-  const total = plan.reduce((sum, item) => sum + item.sets, 0);
-  // Extra sets on one exercise don't stand in for another's.
-  const finished = plan.reduce((sum, item) => sum + Math.min(item.sets, logged(item)), 0);
+  const { done: finished, total } = completion(plan, sets ?? []);
   return (
     <main className="screen aura relative pb-(--tabs-space)">
       <Header />
@@ -139,6 +153,11 @@ function ResumeCard({ workout }: { workout: Workout }) {
         >
           Resume workout
         </button>
+        {stale && (
+          <a href="#finish" className="btn mt-2 quiet">
+            Save it and move on
+          </a>
+        )}
       </div>
     </main>
   );
@@ -158,6 +177,89 @@ function Header() {
   );
 }
 
+/** After today's workout: what you did, then what's next. Starting another stays out of the way. */
+function DoneView({
+  session,
+  next,
+  onAhead,
+}: {
+  session: FinishedSession;
+  next: SplitDay;
+  onAhead: () => void;
+}) {
+  const { catalog } = useSession();
+  const plan = buildPlan(catalog, next.id);
+  const exercises = (ids: number[]) => catalog.exercises.filter((e) => ids.includes(e.id));
+  const { sets } = session;
+  const trained = exercises(sets.map((set) => set.exercise_id));
+  const partway = session.share < 1;
+  const volume = sets.reduce((sum, set) => sum + Math.max(0, set.weight_lb) * set.reps, 0);
+  return (
+    <main className="screen aura pb-(--tabs-space)">
+      <Header />
+      <div className="lg:max-w-2xl">
+        <WeekStrip />
+      </div>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        <section className="card sheen" aria-label="Today's workout">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="text-[2rem] leading-tight tracking-tight">
+                {partway ? "Saved partway" : "Done for today"}
+              </h2>
+              <p className="mt-1 text-lg text-muted">{session.name}</p>
+            </div>
+            <Ring value={session.share} className="size-24">
+              {partway ? (
+                <p className="text-center text-sm leading-tight text-muted">
+                  <span className="numeral block text-3xl text-text">{session.done}</span>
+                  of {session.total} sets
+                </p>
+              ) : (
+                <Icon name="check" className="size-10" />
+              )}
+            </Ring>
+          </div>
+          <div className="mt-5">
+            <Tiles
+              items={[
+                { icon: "today", text: `${trained.length} ${trained.length === 1 ? "exercise" : "exercises"}` },
+                { icon: "sets", text: `${sets.length} ${sets.length === 1 ? "set" : "sets"}` },
+                { icon: "progress", text: `${Math.round(volume).toLocaleString()} lb` },
+              ]}
+            />
+          </div>
+          <MuscleKey targets={targetsOf(trained)} />
+          <ReopenButton session={session} />
+          <a href={`#day/${session.date}`} className="btn mt-3 quiet">
+            See or edit your sets
+          </a>
+        </section>
+        <section className="card" aria-label="Next up">
+          <p className="tag">Next up</p>
+          <div className="flex items-end justify-between gap-2">
+            <div className="min-w-0 pt-4">
+              <h2 className="text-[2rem] leading-tight tracking-tight">{next.name}</h2>
+              <p className="mt-1 text-muted">
+                {next.is_optional && "Optional, "}
+                {plan.length} exercises, {plan.reduce((sum, item) => sum + item.sets, 0)} sets
+              </p>
+            </div>
+            <BodyMap
+              targets={targetsOf(exercises(plan.map((item) => item.exercise_id)))}
+              className="-mt-6 h-32 shrink-0"
+            />
+          </div>
+          <button type="button" onClick={onAhead} className="btn mt-4 quiet">
+            See {next.name}
+          </button>
+        </section>
+        <CoachLink />
+      </div>
+    </main>
+  );
+}
+
 function DayView({
   next,
   days,
@@ -173,7 +275,6 @@ function DayView({
   const history = useHistory();
   const [pickedId, setPickedId] = useState(next.id);
   const [picking, setPicking] = useState(false);
-  const [view, setView] = useState<"plan" | "week">("plan");
   const [showing, setShowing] = useState<Exercise | null>(null);
   const [sleep, setSleep] = useState<number | null>(null);
   const [soreness, setSoreness] = useState<number | null>(null);
@@ -196,23 +297,9 @@ function DayView({
   return (
     <main className="screen aura relative pb-(--tabs-space)">
       <Header />
-      <div className="lg:mt-3 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-center lg:gap-14">
-      <div className="mt-5 lg:mt-0">
-        <Segments
-          label="Show"
-          options={[
-            { value: "plan", label: "Plan" },
-            { value: "week", label: "Stats" },
-          ]}
-          value={view}
-          onChange={setView}
-        />
+      <div className="lg:max-w-2xl">
+        <WeekStrip />
       </div>
-      <WeekStrip />
-      </div>
-      {view === "week" ? (
-        <WeekStats />
-      ) : (
         <div className="lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6">
           <div>
           {history?.lighterWeek && <LighterWeekNote exerciseIds={history.lighterWeek} />}
@@ -295,8 +382,10 @@ function DayView({
           </div>
         )}
       </section>
+      <div className="mt-4 lg:col-span-2">
+        <CoachLink />
+      </div>
         </div>
-      )}
 
       <div className="dock bottom-[calc(env(safe-area-inset-bottom)+var(--tabs-h))] pb-3 lg:absolute lg:top-11 lg:right-10 lg:bottom-auto lg:w-60 lg:bg-none lg:p-0">
         <button type="button" onClick={start} className="btn min-h-18 text-xl primary">
@@ -304,7 +393,7 @@ function DayView({
         </button>
       </div>
 
-      {showing && <MuscleSheet exercise={showing} onClose={() => setShowing(null)} />}
+      {showing && <ExerciseSheet exercise={showing} onClose={() => setShowing(null)} />}
       {picking && (
         <Sheet title="Pick a day" onClose={() => setPicking(false)}>
           <ul className="flex flex-col gap-2">

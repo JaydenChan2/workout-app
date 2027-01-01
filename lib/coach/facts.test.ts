@@ -9,6 +9,8 @@ import {
   weekFacts,
   type CoachData,
 } from "./facts";
+import { savedReviewSchema } from "./api";
+import { SAMPLE_REVIEW } from "./sample";
 import { historySchema, weekFactsSchema, weekStartSchema } from "./schema";
 
 const exercises = catalogExercises as Exercise[];
@@ -130,4 +132,8 @@ test("spots pain, but not normal soreness", () => {
   for (const text of ["why is my bench stuck", "legs are sore", "what are my numbers", "painting"]) {
     expect(mentionsPain(text)).toBe(false);
   }
+});
+
+test("the sample review fits the real shape", () => {
+  expect(savedReviewSchema.parse(SAMPLE_REVIEW)).toEqual(SAMPLE_REVIEW);
 });

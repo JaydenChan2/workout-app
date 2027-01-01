@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, describe } from "vitest";
 import * as a from "@/lib/db/actions";
 import { LocalDb } from "@/lib/db/local";
 import type { AiReview, BodyweightLog, Catalog, Profile, ProteinLog, SetLog, Workout } from "@/lib/db/types";
@@ -56,6 +56,17 @@ class FakeServer implements Remote {
   async pullCrew() {
     await this.enter("crew");
     return { linked: true, members: [] };
+  }
+  async crewCode() {
+    await this.enter("code");
+    return "ABCD2345";
+  }
+  async joinCrew(code: string) {
+    await this.enter("join");
+    return code === "ABCD2345" ? ("joined" as const) : ("not_found" as const);
+  }
+  async leaveCrew() {
+    await this.enter("leave");
   }
   async pull(): Promise<Snapshot> {
     await this.enter("pull");
@@ -342,4 +353,66 @@ test("a weekly review is saved once per week and syncs both ways", async () => {
   const other = new LocalDb(`other-${n++}`);
   await pull(other, server);
   expect(await other.ai_reviews.count()).toBe(1);
+});
+
+describe("finished workouts", () => {
+  const finish = (id: string) => a.finishWorkout(db, id, { effort: 7, painNote: "" });
+
+  test("a workout saved partway can be reopened, but not over another one", async () => {
+    const id = await start(null);
+    await log(id);
+    await finish(id);
+    await push(db, server);
+    const other = await start(null);
+    await a.reopenWorkout(db, id);
+    expect((await db.workouts.get(id))?.finished_at).not.toBeNull();
+    await a.discardEmptyWorkout(db, other);
+    await a.reopenWorkout(db, id);
+    await push(db, server);
+    expect(server.tables.workouts.get(id)).toMatchObject({ finished_at: null });
+  });
+
+  test("deleting the last set deletes the workout, here and on the server", async () => {
+    const id = await start(3);
+    const [first, second] = [await log(id), await log(id)];
+    await finish(id);
+    await push(db, server);
+    await a.deleteSet(db, first);
+    expect(await db.workouts.count()).toBe(1);
+    await a.deleteSet(db, second);
+    await push(db, server);
+    expect(await db.workouts.count()).toBe(0);
+    expect(await db.workout_checkins.count()).toBe(0);
+    expect(server.tables.workouts.size).toBe(0);
+  });
+
+  test("an open workout stays when its only set is deleted", async () => {
+    const id = await start(null);
+    await a.deleteSet(db, await log(id));
+    expect(await db.workouts.count()).toBe(1);
+  });
+});
+
+test("the first-run answers are saved and sent, and blanks are left alone", async () => {
+  await a.saveSetup(db, { name: " Alex ", bodyweight: null, proteinTarget: 150, today: "2026-01-01" });
+  await push(db, server);
+  expect(server.profile.display_name).toBe("Alex");
+  expect(server.target).toBe(150);
+  expect(await db.bodyweight_logs.count()).toBe(0);
+  expect(await db.getMeta("setupDone")).toBe(true);
+});
+
+test("crew requests report problems instead of throwing, and leaving clears their lifts", async () => {
+  const runner = new SyncRunner(db, server);
+  await runner.refreshCrew();
+  expect(await runner.joinCrew("nope")).toEqual({ ok: true, value: "not_found" });
+  server.before = () => {
+    throw new SyncError("offline");
+  };
+  expect(await runner.crewCode()).toEqual({ ok: false, problem: "offline" });
+  expect(await runner.leaveCrew()).toEqual({ ok: false, problem: "offline" });
+  expect(await db.getMeta("crew")).toBeDefined();
+  server.before = () => {};
+  expect(await runner.leaveCrew()).toMatchObject({ ok: true });
+  expect(await db.getMeta("crew")).toBeUndefined();
 });

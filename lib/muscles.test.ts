@@ -2,14 +2,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bestView, describeTargets, targetsOf } from "./muscles";
 
-const sql = readFileSync("supabase/migrations/20261230000000_initial_schema.sql", "utf8");
+const sql = ["20261230000000_initial_schema", "20261231200000_crew_codes_and_more_exercises"]
+  .map((name) => readFileSync(`supabase/migrations/${name}.sql`, "utf8"))
+  .join("\n");
 const seeded = [...sql.matchAll(/^ {2}\('([a-z-]+)', '[^']+', '([a-z]+)', '[a-z-]+', '\{/gm)].map(
   ([, slug, muscle_group]) => ({ slug, muscle_group }),
 );
 
 describe("targetsOf", () => {
   it("knows every exercise in the app, not just its group", () => {
-    expect(seeded).toHaveLength(33);
+    expect(seeded).toHaveLength(62);
     for (const exercise of seeded) {
       // An unknown group means only the exercise's own entry can answer.
       const { main, also } = targetsOf([{ slug: exercise.slug, muscle_group: "none" }]);

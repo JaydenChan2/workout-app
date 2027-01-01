@@ -33,20 +33,26 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
 
 - `/guest` is the same app with no account, for anyone. `proxy.ts` lets it through and it never calls
   Supabase: `lib/guest/remote.ts` stands in for it, and everything stays in the `workout-guest` database.
+- First opening asks for a name and protein target (`setup.tsx`). Accounts see it while the name is still
+  the database's "New lifter".
 - No AI and no crew. Check `guest` from `useSession()` before showing anything that needs either. The AI
   routes refuse signed-out requests regardless.
 - `lib/guest/catalog.json` is a copy of the exercises and splits. After changing those in Supabase with a
-  migration, update it too. Its test compares it with the first migration.
+  migration, update it too. Its test compares it with the migrations.
 
 ## Weight suggestions and progress
 
 - All suggestion rules live in `lib/progression.ts`: pure, no AI, every rule tested. Agreed details:
-  going lighter always moves at least one step, two misses only count at the same working weight, and
+  the first time on a barbell lift starts at the 45 lb bar (`barWeight`), going lighter always moves at least one step, two misses only count at the same working weight, and
   sets below the working weight block an increase.
 - A past session is judged against its own saved `workouts.plan`, not today's plan.
 - `lib/progress.ts` works out 1RM, PRs, hard sets, bodyweight average and the lighter week note.
-- `lib/muscle-stats.ts` drives the "Muscles worked" map. Shades compare muscles within one period.
+- `lib/muscle-stats.ts` drives the "Muscles worked" map. Shades are fixed ranges
+  (`SHADE_STEPS`), never relative, and a month or more uses the weekly average. Hard sets are shown out of 10.
   "You've grown" is the average change in estimated 1RM, never volume, so extra sets don't look like growth.
+- `completion` in `lib/workout/plan.ts` says how much of a workout got done. One saved partway shows a ring
+  instead of a check, still counts as a training day, and can be reopened the same day.
+- Deleting the last set of a finished workout deletes the workout.
 - Charts must work offline, so import Recharts normally. A lazy chunk wouldn't be in the cached shell.
 
 ## Typed logging
@@ -77,7 +83,9 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   instead of asking again.
 - Reviews and questions use `GEMINI_REVIEW_MODEL`, which is slower and has a small daily limit. Swaps use
   `GEMINI_LOGGING_MODEL`.
-- Swap picks are limited to our own exercises, in code. `swap_group` options come first, without AI.
+- Swap picks are limited to our own exercises, in code. `swapOptions` lists up to 4 without AI: same
+  `swap_group`, then same main muscle. A test checks every exercise on every day has at least 3.
+- `lib/coach/sample.ts` is a made-up review, labelled as one, shown until there's a real one.
 - If someone mentions pain, `PainAdvice` is shown in our own words and swap reasons are hidden.
 
 ## Food and crew
@@ -86,6 +94,8 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
   the crew can read profiles. Never use `profiles.protein_target_g`.
 - `protein_logs` ids are time-ordered (`timeOrderedId`), since the table has no time column.
 - The Crew tab reads only profiles, workouts and sets, and keeps the last copy in `meta.crew`.
+- Crews are joined with a code that works once (`crew_code`, `join_crew` and `leave_crew` in the database).
+  Those functions are the only way `crew_id` changes. An invite link only fills the code in, never joins.
 - `lib/crew.ts` works out the shared streak: weeks run Monday to Sunday, two workouts in a day are one
   day, each week uses the split trained that week, and the current week can't break the streak.
 - Never reward training past the split's minimum.
@@ -99,11 +109,12 @@ Next.js 16 App Router (`proxy.ts`, not `middleware.ts`), strict TypeScript, Tail
 - `title` is thin and fades from grey. `card` has a hairline edge, `sheen` marks a screen's main card, and
   `Ring` shows progress. All of it is Inter Tight.
 - `lib/muscles.ts` says what each exercise works. Add new exercises there, or they fall back to their
-  muscle group. `body-map.tsx` is our own drawing. Always name the muscles in words beside it.
+  muscle group, and add form cues in `lib/exercise-guide.ts`, in our own words. `body-map.tsx` is our own drawing. Always name the muscles in words beside it.
 - `app.tsx` has the tab bar and the bar that leads back to a workout in progress. Pages with tabs end
   with `pb-(--tabs-space)`, which makes room for both.
 - One site for phones and computers. From 64rem wide (`lg`) the tabs become a sidebar, pages use
   `desk-grid`, sheets sit in the middle and `dock` buttons move to the top right. Design for the phone first.
+- Once today's workout is saved, Today shows what was done and what's next, with no big Start button.
 - On the workout screen, keep the next set's row visible above the logging panel.
 
 ## Hard rules
